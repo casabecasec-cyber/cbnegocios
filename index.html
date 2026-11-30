@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GSCN Cotizaciones</title>
+<title>CasaBecas · Cotizaciones GSCN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -132,11 +132,23 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
   #printArea .sheet{box-shadow:none;margin:0;width:210mm;min-height:297mm}
 }
 #printArea{display:none}
+#login{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+#login form{width:100%;max-width:380px;border:1px solid var(--line);border-radius:16px;padding:26px;display:grid;gap:12px}
+#login h1{font-size:24px}#lErr{color:var(--warn);font-size:14px;min-height:20px}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+#sync.err{color:var(--warn);font-weight:600}
+.ro-note{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
+<div id="login"><form id="lForm" autocomplete="on"><div class="brand"><div class="mark">GSC</div><div><b>Global Service Center Network</b><small>CasaBecas · acceso restringido</small></div></div>
+<h1>Iniciar sesión</h1><div><label for="lMail">Correo</label><input id="lMail" type="email" autocomplete="username" required></div><div><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+<div id="lErr"></div><button class="btn pri" id="lBtn" style="justify-content:center">Entrar</button><button type="button" class="btn ghost" id="lReset" style="justify-content:center">Olvidé mi contraseña</button></form></div>
 <header class="top">
   <div class="brand"><div class="mark">GSC</div><div><b id="brandName">Global Service Center Network</b><small>Cotizaciones · Proformas · Órdenes de compra</small></div></div>
   <nav class="tabs" id="tabs">
@@ -147,6 +159,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
     <button data-v="catalog">Recetas</button>
     <button data-v="settings">Ajustes</button>
   </nav>
+  <div class="who"><span id="sync">—</span><span id="whoName"></span><button class="btn sm ghost" id="logout">Salir</button></div>
 </header>
 <main>
   <section class="view on" id="v-docs"></section>
@@ -198,10 +211,31 @@ function seed(){
   return {company:{name:'Global Service Center Network',ruc:'',address:'Quito, Ecuador',phone:'',email:'',web:'',logo:'',accent:'#0b0b0b',iva:15,signer:'',signerRole:'Gerente General'},
     clients:[metro],providers:[],catalog:[],docs:[doc],seq:{COT:1,PRO:0,OC:0},ai:{key:'',model:'gemini-2.5-flash'},cur:doc.id};
 }
-let S;
-try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
-if(!S||!S.company)S=seed();
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+/* ---------- Firebase CasaBecas ---------- */
+firebase.initializeApp({apiKey:"AIzaSyDnciWUp7T2grbtOVp7gvdlBUA8i2LiplI",authDomain:"casabecas-8afea.firebaseapp.com",databaseURL:"https://casabecas-8afea-default-rtdb.firebaseio.com",projectId:"casabecas-8afea",storageBucket:"casabecas-8afea.firebasestorage.app",messagingSenderId:"557254185529",appId:"1:557254185529:web:5f005fb866ba180fd473e8"});
+const auth=firebase.auth(),db=firebase.database();
+const ADMIN='s51EqDX0m9hWmo9C4Hy00dFqD0C3',OPER='pNOVupR7DzPdEmQl9cOPN3JzJdH3',ROOT='cotizaciones_gscn';
+let S=null,UID=null,synced={},started=false;
+const isAdmin=()=>UID===ADMIN;
+const canEdit=d=>isAdmin()||(UID===OPER&&d&&d.createdBy===OPER&&d.status==='Borrador');
+const LOCALK=()=>LS+'_'+UID;
+function saveLocal(){try{localStorage.setItem(LOCALK(),JSON.stringify({ai:S.ai,cur:S.cur}))}catch(e){}}
+function loadLocal(){try{return JSON.parse(localStorage.getItem(LOCALK()))||{}}catch(e){return {}}}
+const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v):[];
+function fixDoc(d){d.items=arr(d.items).map(r=>{r.lines=arr(r.lines).map(l=>{l.ai=l.ai?arr(l.ai):null;return l});return r});d.cond=Object.assign({pago:'',plazo:'',garantia:'',lugar:'',obs:''},d.cond||{});d.party=d.party||null;d.discount=d.discount||0;return d}
+function normalize(v){const loc=loadLocal(),def=seed().company;return {company:Object.assign(def,v.company||{}),seq:v.seq||{},clients:arr(v.clients),providers:arr(v.providers),catalog:arr(v.catalog).map(c=>{c.lines=arr(c.lines);return c}),docs:arr(v.docs).map(fixDoc),ai:Object.assign({key:'',model:'gemini-2.5-flash'},loc.ai||{}),cur:loc.cur||''}}
+function flat(){const o={company:S.company};['clients','providers','catalog','docs'].forEach(k=>S[k].forEach(x=>o[k+'/'+x.id]=x));return o}
+function setSync(t,err){const e=$('#sync');e.textContent=t;e.classList.toggle('err',!!err)}
+function save(){saveLocal();clearTimeout(save._t);save._t=setTimeout(sync,600);setSync('Guardando…')}
+async function sync(){
+  const f=flat(),up={};
+  for(const k in f){const j=JSON.stringify(f[k]);if(synced[k]!==j)up[k]=JSON.parse(j)}
+  for(const k in synced)if(!(k in f))up[k]=null;
+  if(!Object.keys(up).length){setSync('Guardado ✓');return}
+  try{await db.ref(ROOT).update(up);for(const k in up){if(up[k]===null)delete synced[k];else synced[k]=JSON.stringify(up[k])}setSync('Guardado ✓')}
+  catch(e){setSync('No guardado',true);toast(/permission/i.test(e.message)?'Su usuario no tiene permiso para este cambio. Recargue la página.':'Error al guardar en Firebase: '+e.message)}
+}
+async function nextSeq(t){const r=await db.ref(ROOT+'/seq/'+t).transaction(v=>(v||0)+1);const n=r.snapshot.val();S.seq[t]=n;return n}
 
 /* ---------- cálculos ---------- */
 const lineCost=l=>num(l.qty)*num(l.cost);
@@ -229,13 +263,11 @@ function letras(x){let e=Math.floor(x),c=Math.round((x-e)*100);if(c===100){e++;c
   return (o.join(' ')||'CERO')+' CON '+String(c).padStart(2,'0')+'/100 DÓLARES DE LOS ESTADOS UNIDOS DE AMÉRICA';}
 
 /* ---------- IA ---------- */
-let SAMPLE=null,DL=null;
-(async()=>{await 0;try{if(window.claude&&claude.use){SAMPLE=await claude.use('sample');DL=await claude.use('downloads')}}catch(e){}if(cur()&&$('#v-edit').classList.contains('on'))renderEdit();})();
-const aiReady=()=>!!SAMPLE||!!S.ai.key;
-const aiLabel=()=>SAMPLE?'IA: Claude':S.ai.key?'IA: Gemini':'IA sin configurar';
+
+const aiReady=()=>!!S.ai.key;
+const aiLabel=()=>S.ai.key?'IA: Gemini':'IA sin configurar';
 function parseJ(t){t=String(t).replace(/```json|```/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
 async function askAI(prompt){
-  if(SAMPLE){const r=await SAMPLE(prompt,{modelTier:'default'});return parseJ(r.text)}
   if(S.ai.key){
     const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.ai.model||'gemini-2.5-flash')+':generateContent?key='+encodeURIComponent(S.ai.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.35,responseMimeType:'application/json'}})});
     const j=await res.json();if(!res.ok)throw new Error(j.error?.message||'Error de Gemini');
@@ -269,14 +301,15 @@ function renderDocs(){
   <div class="row" style="margin-bottom:12px"><input id="fText" placeholder="Buscar por número, cliente o asunto" value="${esc(fText)}" style="flex:1 1 240px"><select id="fType" style="width:auto"><option value="">Todos los tipos</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${fType===k?'selected':''}>${v}</option>`).join('')}</select></div>
   ${list.length?`<table class="stack"><thead><tr><th>Número</th><th>Fecha</th><th>Cliente / Proveedor</th><th>Asunto</th><th>Estado</th><th class="n">Total</th><th></th></tr></thead><tbody>
   ${list.map(d=>`<tr><td><span class="pill ${d.type}">${d.type}</span> <b>${esc(d.num)}</b></td><td>${esc(d.date)}</td><td>${esc(d.party?.name||'—')}</td><td>${esc(d.subject)}</td>
-   <td><select data-st="${d.id}" style="width:auto;padding:5px 8px;font-size:14px">${STAT.map(s=>`<option ${d.status===s?'selected':''}>${s}</option>`).join('')}</select></td><td class="n"><b>${money(totals(d).total)}</b></td>
-   <td><div class="row" style="flex-wrap:nowrap;gap:4px"><button class="btn sm" data-open="${d.id}">Abrir</button><button class="btn sm ghost" data-conv="${d.id}">Convertir</button><button class="btn sm ghost" data-dup="${d.id}">Duplicar</button><button class="btn sm del" data-deldoc="${d.id}" aria-label="Eliminar">✕</button></div></td></tr>`).join('')}
+   <td><select data-st="${d.id}" ${isAdmin()?'':'disabled'} style="width:auto;padding:5px 8px;font-size:14px">${STAT.map(s=>`<option ${d.status===s?'selected':''}>${s}</option>`).join('')}</select></td><td class="n"><b>${money(totals(d).total)}</b></td>
+   <td><div class="row" style="flex-wrap:nowrap;gap:4px"><button class="btn sm" data-open="${d.id}">Abrir</button><button class="btn sm ghost" data-conv="${d.id}">Convertir</button><button class="btn sm ghost" data-dup="${d.id}">Duplicar</button>${isAdmin()?`<button class="btn sm del" data-deldoc="${d.id}" aria-label="Eliminar">✕</button>`:''}</div></td></tr>`).join('')}
   </tbody></table>`:`<div class="empty">No hay documentos con ese filtro.</div>`}`;
 }
-function nextNum(t){S.seq[t]=(S.seq[t]||0)+1;return `${t}-${new Date().getFullYear()}-${String(S.seq[t]).padStart(4,'0')}`}
-function newDoc(t,base){
+async function nextNum(t){const n=await nextSeq(t);return `${t}-${new Date().getFullYear()}-${String(n).padStart(4,'0')}`}
+async function newDoc(t,base){
+  let num;try{num=await nextNum(t)}catch(e){toast('No se pudo obtener la numeración (permisos o conexión)');return}
   const d=base?JSON.parse(JSON.stringify(base)):{items:[],discount:0,detail:'scope',subject:'',scope:'',cond:{pago:'',plazo:'',garantia:'',lugar:'',obs:''}};
-  Object.assign(d,{id:uid(),type:t,num:nextNum(t),date:today(),status:'Borrador',sample:false,validity:d.validity||(t==='OC'?15:30)});
+  Object.assign(d,{id:uid(),type:t,num,date:today(),status:'Borrador',sample:false,createdBy:UID,createdAt:new Date().toISOString(),validity:d.validity||(t==='OC'?15:30)});
   if(base&&base.type!==t&&(t==='OC'||base.type==='OC')){d.partyId='';d.party=null}
   if(!base)d.cond=t==='OC'?{pago:'Crédito 30 días contra factura.',plazo:'Entrega inmediata.',garantia:'Según fabricante.',lugar:S.company.address,obs:'Favor indicar el número de esta orden en la factura.'}:{pago:'50% anticipo, 50% contra entrega.',plazo:'',garantia:'',lugar:'',obs:''};
   if(t==='OC')d.items.forEach(r=>r.margin=0);
@@ -292,7 +325,7 @@ $('#v-docs').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.dataset.deldoc){const d=D(b.dataset.deldoc);ask(`¿Eliminar ${d.num}? Esta acción no se puede deshacer.`,()=>{S.docs=S.docs.filter(x=>x!==d);save();renderDocs()})}
 });
 $('#v-docs').addEventListener('input',e=>{if(e.target.id==='fText'){fText=e.target.value;const p=e.target.selectionStart;renderDocs();const i=$('#fText');i.focus();i.setSelectionRange(p,p)}});
-$('#v-docs').addEventListener('change',e=>{if(e.target.id==='fType'){fType=e.target.value;renderDocs()}if(e.target.dataset.st){S.docs.find(d=>d.id===e.target.dataset.st).status=e.target.value;save();toast('Estado actualizado')}});
+$('#v-docs').addEventListener('change',e=>{if(e.target.id==='fType'){fType=e.target.value;renderDocs()}if(e.target.dataset.st&&isAdmin()){S.docs.find(d=>d.id===e.target.dataset.st).status=e.target.value;save();toast('Estado actualizado')}});
 
 /* ---------- EDITOR ---------- */
 let mode='edit';
@@ -327,6 +360,7 @@ function renderEdit(){
   </div>
   <div id="pvArea" style="display:${mode==='prev'?'block':'none'}"><div class="paper-wrap"><div id="sheetHost">${mode==='prev'?sheetHTML(d):''}</div></div></div>`;
   updTotals();
+  if(!canEdit(d)){V.querySelectorAll('#edArea input,#edArea select,#edArea textarea,#edArea button').forEach(x=>x.disabled=true);V.querySelector('#edArea').insertAdjacentHTML('afterbegin','<div class="ro-note">Solo lectura: su usuario puede editar únicamente los borradores que creó. Para cambios, use <b>Duplicar</b> en Documentos o pida al administrador.</div>')}
 }
 function recHTML(r,i,isOC){
   return `<div class="rec" data-ri="${i}">
@@ -359,7 +393,7 @@ function updTotals(){
   if(tb)tb.innerHTML=`<span>Subtotal ${money(t.n15+t.n0)}${t.dsc?` <span style="opacity:.7">(desc. ${money(t.dsc)})</span>`:''}</span><span>IVA ${S.company.iva}% ${money(t.iva)}</span>${d.type!=='OC'?`<span style="opacity:.75">Costo ${money(t.cost)} · Utilidad ${money(t.n15+t.n0-t.cost)}</span>`:''}<b>TOTAL ${money(t.total)}</b>`;
 }
 const edit=$('#v-edit');
-edit.addEventListener('input',e=>{const t=e.target,d=cur();if(!d)return;const ri=t.closest('[data-ri]')?.dataset.ri,li=t.closest('[data-li]')?.dataset.li;
+edit.addEventListener('input',e=>{const t=e.target,d=cur();if(!d||!canEdit(d))return;const ri=t.closest('[data-ri]')?.dataset.ri,li=t.closest('[data-li]')?.dataset.li;
   if(t.dataset.d&&t.dataset.d!=='partyId'){d[t.dataset.d]=t.type==='number'?num(t.value):t.value}
   else if(t.dataset.c){d.cond[t.dataset.c]=t.value}
   else if(t.dataset.l!=null&&li!=null){const l=d.items[ri].lines[li];l[t.dataset.l]=['qty','cost'].includes(t.dataset.l)?num(t.value):t.value}
@@ -367,18 +401,19 @@ edit.addEventListener('input',e=>{const t=e.target,d=cur();if(!d)return;const ri
   else return;
   d.sample=false;save();updTotals();
 });
-edit.addEventListener('change',e=>{const t=e.target,d=cur();if(t.dataset.d==='partyId'){d.partyId=t.value;const p=partyList(d.type).find(x=>x.id===t.value);d.party=p?{...p}:null;save()}});
+edit.addEventListener('change',e=>{const t=e.target,d=cur();if(t.dataset.d==='partyId'&&canEdit(d)){d.partyId=t.value;const p=partyList(d.type).find(x=>x.id===t.value);d.party=p?{...p}:null;save()}});
 edit.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=cur();
   const ri=b.closest('[data-ri]')?.dataset.ri,li=b.closest('[data-li]')?.dataset.li,r=d?.items[ri];
   if(b.dataset.mode){mode=b.dataset.mode;renderEdit();return}
   if(b.dataset.pick!=null){const l=r.lines[li];l.cost=num(l.ai[b.dataset.pick].valor);save();renderEdit();return}
   const a=b.dataset.act;if(!a)return;
+  if(!['print','pdf','mail'].includes(a)&&!canEdit(d)){toast('Documento de solo lectura');return}
   if(a==='addRec'){d.items.push({id:uid(),name:'',desc:'',kind:'Servicio',unit:'u',qty:1,margin:d.type==='OC'?0:25,iva:true,lines:[]});save();renderEdit();setTimeout(()=>{const x=[...document.querySelectorAll('[data-r=name]')].pop();x&&x.focus()},0)}
   if(a==='addLine'){r.lines.push(L('Material','','u',1,0));save();renderEdit();setTimeout(()=>{const x=document.querySelectorAll(`[data-ri="${ri}"] [data-l=desc]`);x[x.length-1]?.focus()},0)}
   if(a==='delLine'){r.lines.splice(li,1);save();renderEdit()}
   if(a==='delRec')ask(`¿Eliminar el ítem "${r.name||'sin nombre'}"?`,()=>{d.items.splice(ri,1);save();renderEdit()});
   if(a==='up'&&ri>0){[d.items[ri-1],d.items[ri]]=[d.items[ri],d.items[ri-1]];save();renderEdit()}
-  if(a==='saveCat'){if(!r.name){toast('Ponga un nombre al ítem');return}const c=JSON.parse(JSON.stringify(r));c.id=uid();const i=S.catalog.findIndex(x=>x.name===r.name);i>=0?S.catalog[i]=c:S.catalog.push(c);save();toast('Receta guardada en el catálogo')}
+  if(a==='saveCat'){if(!r.name){toast('Ponga un nombre al ítem');return}const c=JSON.parse(JSON.stringify(r));c.id=uid();const i=S.catalog.findIndex(x=>x.name===r.name);if(i>=0&&!isAdmin()){toast('Ya existe una receta con ese nombre; solo el administrador puede reemplazarla');return}if(i>=0){c.id=S.catalog[i].id;S.catalog[i]=c}else S.catalog.push(c);save();toast('Receta guardada en el catálogo')}
   if(a==='fromCat')pickCatalog();
   if(a==='newParty')partyForm(d.type==='OC'?'providers':'clients',null,p=>{d.partyId=p.id;d.party={...p};save();renderEdit()});
   if(a==='aiPrice')await aiPrice(b,d,r,r.lines[li]);
@@ -457,7 +492,7 @@ async function doPdf(d,b){
   if(!window.html2pdf){toast('No se pudo cargar el generador de PDF');return}
   b&&busy(b,true);if(b)b.innerHTML='<span class="spin"></span> PDF…';
   try{const blob=await makePdf(d),fn=`${d.num} ${(d.party?.name||'').slice(0,40)}.pdf`.trim();
-    if(DL){await DL.save({filename:fn,data:blob})}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+    {const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
     toast('PDF generado');return blob;
   }catch(e){toast('No se pudo generar o guardar el PDF')}finally{b&&busy(b,false)}
 }
@@ -478,7 +513,7 @@ function doMail(d){
   $('#mTo').oninput=upd;$('#mSu').oninput=upd;
   $('#mCopy').onclick=async()=>{try{await navigator.clipboard.writeText(`Para: ${$('#mTo').value}\nAsunto: ${$('#mSu').value}\n\n${body}`);toast('Texto copiado')}catch(e){toast('No se pudo copiar; seleccione el texto manualmente')}};
   $('#mPdf').onclick=e=>doPdf(d,e.currentTarget);
-  $('#mOpen').onclick=()=>{d.status==='Borrador'&&(d.status='Enviada',save())};
+  $('#mOpen').onclick=()=>{if(isAdmin()&&d.status==='Borrador'){d.status='Enviada';save()}};
   if(canShare)$('#mShare').onclick=async()=>{try{const blob=await makePdf(d),f=new File([blob],d.num+'.pdf',{type:'application/pdf'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:$('#mSu').value,text:body})}else toast('Este navegador no permite compartir archivos')}catch(e){}};
 }
 
@@ -489,12 +524,12 @@ function partyForm(kind,p,done){
   modal(`<h3>${isNew?'Nuevo':'Editar'} ${kind==='clients'?'cliente':'proveedor'}</h3><form id="pf" class="grid">${F.map(([k,l])=>`<div ${k==='name'||k==='address'?'style="grid-column:1/-1"':''}><label for="pf-${k}">${l}</label><input id="pf-${k}" name="${k}" value="${esc(p[k])}" ${k==='email'?'type="email"':''} ${k==='name'?'required':''}></div>`).join('')}<div class="row" style="grid-column:1/-1;justify-content:flex-end"><button type="button" class="btn ghost" data-x="close">Cancelar</button><button class="btn pri">Guardar</button></div></form>`);
   setTimeout(()=>$('#pf-name').focus(),0);
   $('#pf').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);F.forEach(([k])=>p[k]=String(fd.get(k)||'').trim());if(!p.name)return;
-    if(isNew)S[kind].push(p);S.docs.forEach(d=>{if(d.partyId===p.id)d.party={...p}});save();closeModal();toast('Guardado');done&&done(p)};
+    if(isNew){p.createdBy=UID;S[kind].push(p)}else{S.docs.forEach(d=>{if(d.partyId===p.id&&canEdit(d))d.party={...p}})}save();closeModal();toast('Guardado');done&&done(p)};
 }
 function renderParties(kind){
   const V=$('#v-'+kind),L=S[kind],lbl=kind==='clients'?'Clientes':'Proveedores';
   V.innerHTML=`<div class="head"><div><h2>${lbl}</h2><div class="mut small">${L.length} registrados</div></div><button class="btn pri" data-add>+ Nuevo</button></div>
-  ${L.length?`<table class="stack"><thead><tr><th>Nombre</th><th>RUC / CI</th><th>Contacto</th><th>Correo</th><th>Teléfono</th><th class="n">Documentos</th><th></th></tr></thead><tbody>${L.map(p=>`<tr><td><b>${esc(p.name)}</b><div class="mut small">${esc(p.address)}</div></td><td>${esc(p.ruc)}</td><td>${esc(p.contact)}</td><td>${esc(p.email)}</td><td>${esc(p.phone)}</td><td class="n">${S.docs.filter(d=>d.partyId===p.id).length}</td><td><div class="row" style="flex-wrap:nowrap;gap:4px"><button class="btn sm" data-ed="${p.id}">Editar</button><button class="btn sm del" data-rm="${p.id}" aria-label="Eliminar">✕</button></div></td></tr>`).join('')}</tbody></table>`:`<div class="empty">Sin ${lbl.toLowerCase()} todavía.</div>`}`;
+  ${L.length?`<table class="stack"><thead><tr><th>Nombre</th><th>RUC / CI</th><th>Contacto</th><th>Correo</th><th>Teléfono</th><th class="n">Documentos</th><th></th></tr></thead><tbody>${L.map(p=>`<tr><td><b>${esc(p.name)}</b><div class="mut small">${esc(p.address)}</div></td><td>${esc(p.ruc)}</td><td>${esc(p.contact)}</td><td>${esc(p.email)}</td><td>${esc(p.phone)}</td><td class="n">${S.docs.filter(d=>d.partyId===p.id).length}</td><td>${isAdmin()?`<div class="row" style="flex-wrap:nowrap;gap:4px"><button class="btn sm" data-ed="${p.id}">Editar</button><button class="btn sm del" data-rm="${p.id}" aria-label="Eliminar">✕</button></div>`:''}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">Sin ${lbl.toLowerCase()} todavía.</div>`}`;
   V.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-add'))partyForm(kind,null,()=>renderParties(kind));
     if(b.dataset.ed)partyForm(kind,L.find(x=>x.id===b.dataset.ed),()=>renderParties(kind));
@@ -505,7 +540,7 @@ function renderParties(kind){
 function renderCatalog(){
   const V=$('#v-catalog');
   V.innerHTML=`<div class="head"><div><h2>Recetas guardadas</h2><div class="mut small">Plantillas de bienes y servicios reutilizables. Se guardan desde el editor con «Guardar receta».</div></div></div>
-  ${S.catalog.length?`<div class="grid">${S.catalog.map((c,i)=>`<div class="card"><span class="pill">${esc(c.kind)}</span><h3 style="font-size:17px;margin:8px 0 4px">${esc(c.name)}</h3><div class="mut small">${esc(c.desc)}</div><table style="margin:10px 0;font-size:13px">${c.lines.map(l=>`<tr><td style="padding:3px 0">${esc(l.desc)}</td><td class="n" style="padding:3px 0">${num(l.qty)} ${esc(l.unit)}</td><td class="n" style="padding:3px 0">${money(lineCost(l))}</td></tr>`).join('')}</table><div class="row" style="justify-content:space-between"><b>Costo ${money(recCost(c))} / ${esc(c.unit)}</b><div class="row" style="gap:4px">${cur()?`<button class="btn sm pri" data-ins="${i}">Usar en ${esc(cur().num)}</button>`:''}<button class="btn sm del" data-rmc="${i}" aria-label="Eliminar">✕</button></div></div></div>`).join('')}</div>`:`<div class="empty">Todavía no hay recetas. En el editor, arme un ítem (a mano o con IA) y pulse «Guardar receta».</div>`}`;
+  ${S.catalog.length?`<div class="grid">${S.catalog.map((c,i)=>`<div class="card"><span class="pill">${esc(c.kind)}</span><h3 style="font-size:17px;margin:8px 0 4px">${esc(c.name)}</h3><div class="mut small">${esc(c.desc)}</div><table style="margin:10px 0;font-size:13px">${c.lines.map(l=>`<tr><td style="padding:3px 0">${esc(l.desc)}</td><td class="n" style="padding:3px 0">${num(l.qty)} ${esc(l.unit)}</td><td class="n" style="padding:3px 0">${money(lineCost(l))}</td></tr>`).join('')}</table><div class="row" style="justify-content:space-between"><b>Costo ${money(recCost(c))} / ${esc(c.unit)}</b><div class="row" style="gap:4px">${cur()&&canEdit(cur())?`<button class="btn sm pri" data-ins="${i}">Usar en ${esc(cur().num)}</button>`:''}${isAdmin()?`<button class="btn sm del" data-rmc="${i}" aria-label="Eliminar">✕</button>`:''}</div></div></div>`).join('')}</div>`:`<div class="empty">Todavía no hay recetas. En el editor, arme un ítem (a mano o con IA) y pulse «Guardar receta».</div>`}`;
   V.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.ins){const d=cur(),c=JSON.parse(JSON.stringify(S.catalog[b.dataset.ins]));c.id=uid();c.lines.forEach(l=>l.id=uid());if(d.type==='OC')c.margin=0;d.items.push(c);save();toast('Ítem agregado');show('edit')}
     if(b.dataset.rmc)ask('¿Eliminar esta receta del catálogo?',()=>{S.catalog.splice(b.dataset.rmc,1);save();renderCatalog()})};
@@ -516,30 +551,58 @@ function renderSettings(){
   const C=S.company,V=$('#v-settings');
   const F=[['name','Nombre de la empresa'],['ruc','RUC'],['address','Dirección'],['phone','Teléfono'],['email','Correo'],['web','Sitio web'],['signer','Firma: nombre del responsable'],['signerRole','Firma: cargo']];
   V.innerHTML=`<div class="head"><h2>Ajustes</h2></div>
-  <div class="card"><h3 style="font-size:17px;margin-bottom:10px">Datos de la empresa (membrete)</h3><div class="grid">${F.map(([k,l])=>`<div><label>${l}</label><input data-co="${k}" value="${esc(C[k])}"></div>`).join('')}
+  ${isAdmin()?'':'<div class="ro-note">Solo el administrador puede modificar los datos de la empresa, la numeración y los respaldos.</div>'}
+  <div class="card" id="coCard"><h3 style="font-size:17px;margin-bottom:10px">Datos de la empresa (membrete)</h3><div class="grid">${F.map(([k,l])=>`<div><label>${l}</label><input data-co="${k}" value="${esc(C[k])}"></div>`).join('')}
    <div><label>IVA (%)</label><input type="number" data-co="iva" value="${esc(C.iva)}"></div>
    <div><label>Color del documento</label><input type="color" data-co="accent" value="${esc(C.accent||'#0b0b0b')}" style="height:42px;padding:3px"></div>
    <div><label>Logotipo (PNG/JPG)</label><input type="file" id="logo" accept="image/*"></div>
    <div>${C.logo?`<img src="${esc(C.logo)}" alt="Logo" style="max-height:60px;max-width:160px;display:block;margin-bottom:6px"><button class="btn sm del" id="noLogo">Quitar logo</button>`:'<span class="mut small">Sin logotipo</span>'}</div></div></div>
-  <div class="card" style="margin-top:14px"><h3 style="font-size:17px;margin-bottom:6px">Inteligencia artificial</h3><p class="mut small" style="margin-top:0">${SAMPLE?'Dentro de Claude la IA funciona sin configurar nada.':'Fuera de Claude (por ejemplo en Netlify) use una clave gratuita de Google Gemini (aistudio.google.com). La clave se guarda solo en este navegador.'} Estado: <b>${aiLabel()}</b></p>
+  <div class="card" style="margin-top:14px"><h3 style="font-size:17px;margin-bottom:6px">Inteligencia artificial</h3><p class="mut small" style="margin-top:0">Use una clave gratuita de Google Gemini (aistudio.google.com). La clave se guarda solo en este navegador, no en la base de datos. Estado: <b>${aiLabel()}</b></p>
    <div class="grid"><div><label>Clave API de Gemini</label><input type="password" data-ai="key" value="${esc(S.ai.key)}" autocomplete="off"></div><div><label>Modelo</label><input data-ai="model" value="${esc(S.ai.model)}"></div></div></div>
-  <div class="card" style="margin-top:14px"><h3 style="font-size:17px;margin-bottom:6px">Numeración y respaldo</h3><div class="grid">${Object.keys(TYPES).map(k=>`<div><label>Último N.º ${k}</label><input type="number" min="0" data-seq="${k}" value="${S.seq[k]||0}"></div>`).join('')}</div>
-   <p class="mut small">Los datos se guardan en este navegador. Descargue un respaldo con frecuencia y restáurelo en otro equipo.</p>
-   <div class="row"><button class="btn" id="bkCopy">Copiar respaldo</button><button class="btn" id="bkDl">Descargar respaldo</button><label class="btn ghost" style="margin:0;color:inherit">Restaurar respaldo<input type="file" id="bkIn" accept=".json,application/json" hidden></label><button class="btn del" id="reset">Restablecer todo</button></div></div>`;
-  V.oninput=e=>{const t=e.target;if(t.dataset.co){C[t.dataset.co]=t.type==='number'?num(t.value):t.value;$('#brandName').textContent=C.name}else if(t.dataset.ai){S.ai[t.dataset.ai]=t.value.trim()}else if(t.dataset.seq){S.seq[t.dataset.seq]=Math.max(0,Math.floor(num(t.value)))}else return;save()};
+  ${isAdmin()?`<div class="card" style="margin-top:14px"><h3 style="font-size:17px;margin-bottom:6px">Numeración y respaldo</h3><div class="grid">${Object.keys(TYPES).map(k=>`<div><label>Último N.º ${k}</label><input type="number" min="0" data-seq="${k}" value="${S.seq[k]||0}"></div>`).join('')}</div>
+   <p class="mut small">Los datos se guardan en Firebase (CasaBecas, nodo <code>${ROOT}</code>) y se ven desde cualquier equipo con su usuario. El respaldo descarga una copia en JSON.</p>
+   <div class="row"><button class="btn" id="bkCopy">Copiar respaldo</button><button class="btn" id="bkDl">Descargar respaldo</button><label class="btn ghost" style="margin:0;color:inherit">Restaurar respaldo<input type="file" id="bkIn" accept=".json,application/json" hidden></label><button class="btn del" id="reset">Borrar todo y reiniciar</button></div></div>`:''}`;
+  if(!isAdmin())V.querySelectorAll('#coCard input,#coCard button').forEach(x=>x.disabled=true);
+  V.oninput=e=>{const t=e.target;if(t.dataset.co&&!isAdmin())return;if(t.dataset.co){C[t.dataset.co]=t.type==='number'?num(t.value):t.value;$('#brandName').textContent=C.name}else if(t.dataset.ai){S.ai[t.dataset.ai]=t.value.trim();saveLocal();return}else if(t.dataset.seq){const n=Math.max(0,Math.floor(num(t.value)));S.seq[t.dataset.seq]=n;clearTimeout(t._h);t._h=setTimeout(()=>db.ref(ROOT+'/seq/'+t.dataset.seq).set(n).then(()=>toast('Numeración actualizada')).catch(()=>toast('Sin permiso')),700);return}else return;save()};
   V.onchange=e=>{const t=e.target;
-    if(t.id==='logo'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,400/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);C.logo=c.toDataURL('image/png');save();renderSettings()};im.src=fr.result};fr.readAsDataURL(t.files[0])}
-    if(t.id==='bkIn'&&t.files[0]){t.files[0].text().then(s=>{try{const j=JSON.parse(s);if(!j.company)throw 0;S=j;save();toast('Respaldo restaurado');show('docs')}catch(err){toast('Archivo de respaldo no válido')}})}};
+    if(t.id==='logo'&&t.files[0]&&isAdmin()){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,400/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);C.logo=c.toDataURL('image/png');save();renderSettings()};im.src=fr.result};fr.readAsDataURL(t.files[0])}
+    if(t.id==='bkIn'&&t.files[0]&&isAdmin()){t.files[0].text().then(s=>{let j;try{j=JSON.parse(s);if(!j.company)throw 0}catch(err){toast('Archivo de respaldo no válido');return}
+      ask('Se reemplazarán todos los datos en Firebase por los del respaldo.',()=>{const keep={ai:S.ai,cur:S.cur};S=normalize(j);Object.assign(S,keep);if(j.seq)db.ref(ROOT+'/seq').set(j.seq);save();toast('Restaurando…');show('docs')})})}};
   V.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='noLogo'){C.logo='';save();renderSettings()}
+    if(!isAdmin())return;
     if(b.id==='bkCopy'){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Respaldo copiado al portapapeles')}catch(err){toast('No se pudo copiar')}}
-    if(b.id==='bkDl'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),fn='respaldo-gscn-'+today()+'.json';try{if(DL)await DL.save({filename:fn,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}catch(err){toast('Descarga no disponible; use Copiar respaldo')}}
-    if(b.id==='reset')ask('Se borrarán todos los documentos, clientes, proveedores y recetas de este navegador.',()=>{S=seed();save();show('docs')})};
+    if(b.id==='bkDl'){const blob=new Blob([JSON.stringify({company:S.company,seq:S.seq,clients:S.clients,providers:S.providers,catalog:S.catalog,docs:S.docs},null,1)],{type:'application/json'}),fn='respaldo-gscn-'+today()+'.json';const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
+    if(b.id==='reset')ask('Se borrarán en Firebase todos los documentos, clientes, proveedores y recetas de esta app (no afecta a las demás apps de CasaBecas). Descargue un respaldo antes.',()=>{const keep={ai:S.ai};S=seed();Object.assign(S,keep);S.docs.forEach(d=>d.createdBy=UID);db.ref(ROOT+'/seq').set(S.seq);save();show('docs')})};
 }
 
 const R={docs:renderDocs,edit:renderEdit,clients:()=>renderParties('clients'),providers:()=>renderParties('providers'),catalog:renderCatalog,settings:renderSettings};
-$('#brandName').textContent=S.company.name;
-if(S.docs.some(d=>d.sample)){mode='prev';show('edit')}else show('docs');
+/* ---------- sesión ---------- */
+const lErr=m=>{$('#lErr').textContent=m||''};
+$('#lForm').addEventListener('submit',async e=>{e.preventDefault();lErr('');const b=$('#lBtn');b.disabled=true;b.textContent='Verificando…';
+  try{await auth.signInWithEmailAndPassword($('#lMail').value.trim(),$('#lPass').value)}catch(err){lErr(/password|credential|user-not-found/i.test(err.code||'')?'Correo o contraseña incorrectos.':/too-many/i.test(err.code||'')?'Demasiados intentos. Espere unos minutos.':'No se pudo iniciar sesión: '+(err.message||''))}
+  finally{b.disabled=false;b.textContent='Entrar';$('#lPass').value=''}});
+$('#lReset').onclick=async()=>{const m=$('#lMail').value.trim();if(!m){lErr('Escriba su correo para enviarle el enlace.');return}try{await auth.sendPasswordResetEmail(m);lErr('Si el correo está registrado, recibirá un enlace para cambiar la contraseña.')}catch(e){lErr('No se pudo enviar el correo de recuperación.')}};
+$('#logout').onclick=()=>auth.signOut();
+let idleT;const IDLE=30*60*1000;
+const resetIdle=()=>{clearTimeout(idleT);if(UID)idleT=setTimeout(()=>{toast('Sesión cerrada por inactividad');auth.signOut()},IDLE)};
+['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,resetIdle,{passive:true}));
+window.addEventListener('beforeunload',e=>{if(save._t){e.preventDefault();e.returnValue=''}});
+auth.onAuthStateChanged(async u=>{
+  if(!u){UID=null;S=null;synced={};$('#login').style.display='flex';return}
+  if(u.uid!==ADMIN&&u.uid!==OPER){await auth.signOut();lErr('Esta cuenta no tiene acceso a la app de cotizaciones.');return}
+  UID=u.uid;$('#whoName').textContent=(isAdmin()?'Admin · ':'Operador · ')+(u.email||'');setSync('Cargando…');
+  try{
+    const v=(await db.ref(ROOT).once('value')).val();
+    if(!v||!v.company){
+      if(!isAdmin()){S=normalize({});synced={};const f=flat();for(const k in f)synced[k]=JSON.stringify(f[k]);toast('El administrador aún no ha configurado la app.')}
+      else{const loc=loadLocal();S=seed();S.ai=Object.assign(S.ai,loc.ai||{});S.docs.forEach(d=>d.createdBy=UID);synced={};await db.ref(ROOT+'/seq').set(S.seq);await sync()}
+    }else{S=normalize(v);synced={};const f=flat();for(const k in f)synced[k]=JSON.stringify(JSON.parse(JSON.stringify(f[k])))}
+  }catch(e){setSync('Sin acceso',true);lErr('No hay permiso para leer los datos (revise las reglas de Firebase). '+e.message);await auth.signOut();return}
+  setSync('Guardado ✓');$('#login').style.display='none';$('#brandName').textContent=S.company.name;resetIdle();
+  if(!cur())S.cur=(S.docs[0]||{}).id||'';
+  if(S.docs.some(d=>d.sample)){S.cur=S.docs.find(d=>d.sample).id;mode='prev';show('edit')}else show('docs');
+});
 }
 </script>
 </body>
