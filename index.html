@@ -62,7 +62,11 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .seg button{border:0;background:none;padding:8px 14px;cursor:pointer;font-weight:600;min-height:40px}
 .seg button.on{background:var(--ink);color:var(--bg)}
 .rec{border:1px solid var(--line);border-radius:12px;margin:14px 0;overflow:hidden}
-.rec-h{padding:14px;background:var(--soft);display:grid;gap:10px;grid-template-columns:2fr 1fr .7fr .8fr .7fr auto;align-items:end}
+.rec-h{padding:14px;background:var(--soft);display:grid;gap:10px;grid-template-columns:2fr 1fr .7fr .8fr .9fr .7fr auto;align-items:end}
+textarea.grow{min-height:40px;resize:none;overflow:hidden;line-height:1.35;padding:8px 10px;display:block}
+.lines textarea.grow{padding:7px 8px;font-size:15px;min-height:38px}
+.recap{font-size:13px;color:var(--mut);padding:8px 14px 0}.recap b{color:var(--ink)}
+.rok{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}.rok.ok{background:var(--mint);color:#0b0b0b}.rok.bad{background:#fde3d6;color:#9a3412}
 .rec-h .wide{grid-column:1/-1}
 .lines td{padding:5px 4px}.lines input,.lines select{padding:7px 8px;font-size:15px}
 .lines .c-cat{width:150px}.lines .c-u{width:80px}.lines .c-q{width:80px}.lines .c-p{width:110px}.lines .c-t{width:110px}.lines .c-a{width:96px}
@@ -101,6 +105,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .s-it{font-size:8.8pt;margin-top:4px}
 .s-it th{background:var(--ac);color:#fff;font-size:8pt;padding:5px 6px;border:0;text-align:left}
 .s-it th.n{text-align:right}
+.s-it td:nth-child(2){white-space:pre-wrap}
 .s-it td{padding:5px 6px;border-bottom:1px solid #e2e2e2;vertical-align:top;color:#111}
 .s-it tr.sub td{padding:2px 6px;font-size:8pt;color:#555;border-bottom:1px dotted #e6e6e6}
 .s-it tr.sub td:nth-child(2){padding-left:18px}
@@ -247,7 +252,11 @@ const lineUnit=l=>hasSubs(l)?r2(l.subs.reduce((a,u)=>a+subCost(u),0)):num(l.cost
 const lineCost=l=>num(l.qty)*lineUnit(l);
 const chipsHTML=o=>`<div class="chips">${o.ai.map((p,k)=>`<button class="chip ${num(o.cost)===num(p.valor)?'on':''}" data-pick="${k}" title="${esc(p.nota||'')}">${esc(p.nivel)} ${money(num(p.valor))}</button>`).join('')}</div>`;
 const recCost=r=>r.lines.reduce((a,l)=>a+lineCost(l),0);
-const recUnit=r=>r2(recCost(r)*(1+num(r.margin)/100));
+const itemCost=r=>r.cost==null?r2(recCost(r)):num(r.cost);
+const recUnit=r=>r2(itemCost(r)*(1+num(r.margin)/100));
+const recDiff=r=>r.lines.length?r2(recCost(r)-itemCost(r)):0;
+function syncRec(r){if(r.sync!==false&&r.lines.length)r.cost=r2(recCost(r));else if(r.cost==null)r.cost=r2(recCost(r))}
+function fit(el){el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px'}
 const recTotal=r=>r2(recUnit(r)*num(r.qty));
 function totals(d){
   let s15=0,s0=0,cost=0;
@@ -339,6 +348,7 @@ let mode='edit';const prevNum={};
 function renderEdit(){
   const d=cur(),V=$('#v-edit');
   if(!d){V.innerHTML=`<div class="empty">Seleccione o cree un documento desde <b>Documentos</b>.</div>`;return}
+  d.items.forEach(syncRec);
   const isOC=d.type==='OC',plist=partyList(d.type);
   V.innerHTML=`
   <div class="head"><div><span class="pill ${d.type}">${TYPES[d.type]}</span><h2 style="margin-top:6px" id="docNum">${esc(d.num)}</h2>${d.sample?'<div class="mut small">Documento de ejemplo con valores referenciales; edítelo libremente.</div>':''}</div>
@@ -367,44 +377,49 @@ function renderEdit(){
    <div class="totbar" id="totbar"></div>
   </div>
   <div id="pvArea" style="display:${mode==='prev'?'block':'none'}"><div class="paper-wrap"><div id="sheetHost">${mode==='prev'?sheetHTML(d):''}</div></div></div>`;
-  updTotals();
+  updTotals();V.querySelectorAll('textarea.grow').forEach(fit);
   if(!canEdit(d)){V.querySelectorAll('#edArea input,#edArea select,#edArea textarea,#edArea button').forEach(x=>x.disabled=true);V.querySelector('#edArea').insertAdjacentHTML('afterbegin','<div class="ro-note">Solo lectura: su usuario puede editar únicamente los borradores que creó. Para cambios, use <b>Duplicar</b> en Documentos o pida al administrador.</div>')}
 }
 function recHTML(r,i,isOC){
   return `<div class="rec" data-ri="${i}">
    <div class="rec-h">
-    <div class="nm"><label>Ítem ${i+1} · nombre</label><input data-r="name" value="${esc(r.name)}" placeholder="Ej.: Soldadura de estructura metálica"></div>
+    <div class="nm"><label>Ítem ${i+1} · nombre</label><textarea class="grow" rows="1" data-r="name" placeholder="Ej.: Soldadura de estructura metálica">${esc(r.name)}</textarea></div>
     <div><label>Tipo</label><select data-r="kind"><option ${r.kind==='Servicio'?'selected':''}>Servicio</option><option ${r.kind==='Bien'?'selected':''}>Bien</option></select></div>
     <div><label>Cantidad</label><input type="number" min="0" step="any" data-r="qty" value="${esc(r.qty)}"></div>
     <div><label>Unidad</label><input data-r="unit" value="${esc(r.unit)}"></div>
+    <div><label>Costo unit.</label><input type="number" min="0" step="any" data-r="cost" id="rcost-${r.id}" value="${itemCost(r)}" style="text-align:right"></div>
     <div><label>${isOC?'Recargo %':'Utilidad %'}</label><input type="number" step="any" data-r="margin" value="${esc(r.margin)}"></div>
     <div><label>IVA</label><select data-r="iva"><option value="1" ${r.iva?'selected':''}>${S.company.iva}%</option><option value="0" ${!r.iva?'selected':''}>0%</option></select></div>
     <div class="wide"><label>Descripción para el cliente</label><input data-r="desc" value="${esc(r.desc)}"></div>
    </div>
+   <div class="recap">Receta de costo para <b>1 ${esc(r.unit||'unidad')}</b> del ítem — la suma debe cuadrar con el costo unitario. <span class="rok" id="rok-${r.id}"></span> <button class="btn sm ghost" data-act="useRec" id="ruse-${r.id}" style="display:none">Usar total de la receta</button></div>
    <div style="padding:6px 10px;overflow-x:auto"><table class="lines"><thead><tr><th class="c-cat">Categoría</th><th>Componente / artículo</th><th class="c-u">Unidad</th><th class="c-q n">Cant.</th><th class="c-p n">Costo unit.</th><th class="c-t n">Total</th><th class="c-a"></th></tr></thead><tbody>
    ${r.lines.map((l,j)=>{const hs=hasSubs(l);return `<tr data-li="${j}"><td class="c-cat"><select data-l="cat">${CATS.map(c=>`<option ${l.cat===c?'selected':''}>${c}</option>`).join('')}</select></td>
-     <td class="d"><input data-l="desc" value="${esc(l.desc)}" placeholder="Nombre del artículo">${!hs&&l.ai?chipsHTML(l):''}</td>
+     <td class="d"><textarea class="grow" rows="1" data-l="desc" placeholder="Nombre del artículo (Enter = nueva fila de texto)">${esc(l.desc)}</textarea>${!hs&&l.ai?chipsHTML(l):''}</td>
      <td class="c-u"><input data-l="unit" value="${esc(l.unit)}"></td><td class="c-q"><input type="number" min="0" step="any" data-l="qty" value="${esc(l.qty)}" style="text-align:right"></td>
      <td class="c-p"><input type="number" min="0" step="any" data-l="cost" id="lc-${l.id}" value="${hs?lineUnit(l).toFixed(2):esc(l.cost)}" ${hs?'disabled title="Suma de los subcomponentes"':''} style="text-align:right"></td>
      <td class="c-t n" id="lt-${l.id}"></td>
      <td class="c-a"><div class="row" style="flex-wrap:nowrap;gap:2px"><button class="btn sm ghost" data-act="addSub" title="Agregar subcomponente">+ Sub</button><button class="btn sm ghost" data-act="aiPrice" title="3 precios aproximados con IA" ${aiReady()&&!hs?'':'disabled'}>3 precios</button><button class="btn sm del" data-act="delLine" aria-label="Quitar">✕</button></div></td></tr>
      ${(l.subs||[]).map((u,k)=>`<tr class="subrow" data-li="${j}" data-si="${k}"><td class="c-cat sublbl">↳ subcomponente</td>
-       <td class="d"><input data-s="desc" value="${esc(u.desc)}" placeholder="Detalle del subcomponente">${u.ai?chipsHTML(u):''}</td>
+       <td class="d"><textarea class="grow" rows="1" data-s="desc" placeholder="Detalle del subcomponente">${esc(u.desc)}</textarea>${u.ai?chipsHTML(u):''}</td>
        <td class="c-u"><input data-s="unit" value="${esc(u.unit)}"></td><td class="c-q"><input type="number" min="0" step="any" data-s="qty" value="${esc(u.qty)}" style="text-align:right"></td>
        <td class="c-p"><input type="number" min="0" step="any" data-s="cost" value="${esc(u.cost)}" style="text-align:right"></td>
        <td class="c-t n" id="st-${u.id}"></td>
        <td class="c-a"><div class="row" style="flex-wrap:nowrap;gap:2px"><button class="btn sm ghost" data-act="aiPrice" ${aiReady()?'':'disabled'}>3 precios</button><button class="btn sm del" data-act="delSub" aria-label="Quitar subcomponente">✕</button></div></td></tr>`).join('')}`}).join('')}
    </tbody></table></div>
    <div class="rec-f"><div class="row"><button class="btn sm" data-act="addLine">+ Componente</button><button class="btn sm mint" data-act="aiRec" ${aiReady()?'':'disabled'}>${r.lines.length?'Rehacer':'Generar'} receta con IA</button><button class="btn sm ghost" data-act="saveCat">Guardar receta</button><button class="btn sm ghost" data-act="up" aria-label="Subir">↑</button><button class="btn sm del" data-act="delRec">Eliminar ítem</button></div>
-    <div class="row small"><span>Costo u.: <b id="rc-${r.id}"></b></span><span>Precio u.: <b id="ru-${r.id}"></b></span><span>Total: <b id="rt-${r.id}"></b></span></div></div>
+    <div class="row small"><span>Receta: <b id="rc-${r.id}"></b></span><span>Costo u.: <b id="rci-${r.id}"></b></span><span>Precio u.: <b id="ru-${r.id}"></b></span><span>Total: <b id="rt-${r.id}"></b></span></div></div>
   </div>`;
 }
 function updTotals(){
   const d=cur();if(!d)return;
   d.items.forEach(r=>{r.lines.forEach(l=>{const e=document.getElementById('lt-'+l.id);if(e)e.textContent=money(lineCost(l));if(hasSubs(l)){const c=document.getElementById('lc-'+l.id);if(c)c.value=lineUnit(l).toFixed(2);l.subs.forEach(u=>{const x=document.getElementById('st-'+u.id);if(x)x.textContent=money(subCost(u))})}});
-    const s=(k,v)=>{const e=document.getElementById(k+r.id);if(e)e.textContent=money(v)};s('rc-',recCost(r));s('ru-',recUnit(r));s('rt-',recTotal(r))});
-  const t=totals(d),tb=$('#totbar');
-  if(tb)tb.innerHTML=`<span>Subtotal ${money(t.n15+t.n0)}${t.dsc?` <span style="opacity:.7">(desc. ${money(t.dsc)})</span>`:''}</span><span>IVA ${S.company.iva}% ${money(t.iva)}</span>${d.type!=='OC'?`<span style="opacity:.75">Costo ${money(t.cost)} · Utilidad ${money(t.n15+t.n0-t.cost)}</span>`:''}<b>TOTAL ${money(t.total)}</b>`;
+    const s=(k,v)=>{const e=document.getElementById(k+r.id);if(e)e.textContent=money(v)};s('rc-',recCost(r));s('rci-',itemCost(r));s('ru-',recUnit(r));s('rt-',recTotal(r));
+    const ci=document.getElementById('rcost-'+r.id);if(ci&&document.activeElement!==ci)ci.value=itemCost(r);
+    const ok=document.getElementById('rok-'+r.id),us=document.getElementById('ruse-'+r.id),df=recDiff(r);
+    if(ok){if(!r.lines.length){ok.className='rok';ok.textContent='';us.style.display='none'}else if(Math.abs(df)<0.005){ok.className='rok ok';ok.textContent='✓ Cuadra con el ítem';us.style.display='none'}else{ok.className='rok bad';ok.textContent=`No cuadra: receta ${money(recCost(r))} vs ítem ${money(itemCost(r))} (dif. ${money(df)})`;us.style.display=''}}});
+  const t=totals(d),tb=$('#totbar'),bad=d.items.filter(r=>Math.abs(recDiff(r))>=0.005).length;
+  if(tb)tb.innerHTML=`<span>Subtotal ${money(t.n15+t.n0)}${t.dsc?` <span style="opacity:.7">(desc. ${money(t.dsc)})</span>`:''}</span><span>IVA ${S.company.iva}% ${money(t.iva)}</span>${d.type!=='OC'?`<span style="opacity:.75">Costo ${money(t.cost)} · Utilidad ${money(t.n15+t.n0-t.cost)}</span>`:''}<b>TOTAL ${money(t.total)}</b>${bad?`<span style="width:100%;color:#fdba74;font-size:13px">⚠ ${bad} ítem(s) con receta que no cuadra</span>`:''}`;
 }
 const edit=$('#v-edit');
 edit.addEventListener('input',e=>{const t=e.target,d=cur();if(!d||!canEdit(d))return;const ri=t.closest('[data-ri]')?.dataset.ri,li=t.closest('[data-li]')?.dataset.li;
@@ -413,8 +428,10 @@ edit.addEventListener('input',e=>{const t=e.target,d=cur();if(!d||!canEdit(d))re
   else if(t.dataset.c){d.cond[t.dataset.c]=t.value}
   else if(t.dataset.s!=null){const si=t.closest('[data-si]').dataset.si,u=d.items[ri].lines[li].subs[si];u[t.dataset.s]=['qty','cost'].includes(t.dataset.s)?num(t.value):t.value}
   else if(t.dataset.l!=null&&li!=null){const l=d.items[ri].lines[li];l[t.dataset.l]=['qty','cost'].includes(t.dataset.l)?num(t.value):t.value}
-  else if(t.dataset.r){const r=d.items[ri];r[t.dataset.r]=t.dataset.r==='iva'?t.value==='1':['qty','margin'].includes(t.dataset.r)?num(t.value):t.value}
+  else if(t.dataset.r){const r=d.items[ri];r[t.dataset.r]=t.dataset.r==='iva'?t.value==='1':['qty','margin','cost'].includes(t.dataset.r)?num(t.value):t.value;if(t.dataset.r==='cost')r.sync=false}
   else return;
+  if(t.classList.contains('grow'))fit(t);
+  if(ri!=null&&t.dataset.r!=='cost')syncRec(d.items[ri]);
   d.sample=false;save();updTotals();
 });
 edit.addEventListener('change',e=>{const t=e.target,d=cur();
@@ -428,7 +445,9 @@ edit.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.pick!=null){if(!canEdit(d))return;const l=r.lines[li],o=si!=null?l.subs[si]:l;o.cost=num(o.ai[b.dataset.pick].valor);save();renderEdit();return}
   const a=b.dataset.act;if(!a)return;
   if(!['print','pdf','mail'].includes(a)&&!canEdit(d)){toast('Documento de solo lectura');return}
-  if(a==='addRec'){d.items.push({id:uid(),name:'',desc:'',kind:'Servicio',unit:'u',qty:1,margin:d.type==='OC'?0:25,iva:true,lines:[]});save();renderEdit();setTimeout(()=>{const x=[...document.querySelectorAll('[data-r=name]')].pop();x&&x.focus()},0)}
+  if(['print','pdf','mail'].includes(a)&&d.items.some(r=>Math.abs(recDiff(r))>=0.005))toast('Atención: hay ítems cuya receta no cuadra con su costo unitario');
+  if(a==='useRec'){r.sync=true;syncRec(r);save();renderEdit();toast('Costo unitario igualado a la receta')}
+  if(a==='addRec'){d.items.push({id:uid(),name:'',desc:'',kind:'Servicio',unit:'u',qty:1,cost:0,sync:true,margin:d.type==='OC'?0:25,iva:true,lines:[]});save();renderEdit();setTimeout(()=>{const x=[...document.querySelectorAll('[data-r=name]')].pop();x&&x.focus()},0)}
   if(a==='addLine'){r.lines.push(L('Material','','u',1,0));save();renderEdit();setTimeout(()=>{const x=document.querySelectorAll(`[data-ri="${ri}"] [data-l=desc]`);x[x.length-1]?.focus()},0)}
   if(a==='delLine'){r.lines.splice(li,1);save();renderEdit()}
   if(a==='delRec')ask(`¿Eliminar el ítem "${r.name||'sin nombre'}"?`,()=>{d.items.splice(ri,1);save();renderEdit()});
@@ -458,7 +477,7 @@ async function aiRecipe(b,d,r){
   if(!r.name){toast('Escriba el nombre del ítem (servicio o bien)');return}
   const go=async()=>{busy(b,true);
   try{const j=await askAI(`${CTX}\nElabora una receta de costos (análisis de precio unitario) para UNA unidad de este ${r.kind==='Bien'?'bien':'servicio'}:\nNombre: "${r.name}"\nDescripción: ${r.desc||'—'}\nUnidad del ítem: ${r.unit}\nProyecto: ${d.subject}\nAlcance: ${(d.scope||'').slice(0,600)}\nIncluye mano de obra con perfiles y horas, materiales, equipos/herramientas, transporte y otros según aplique. Entre 4 y 12 componentes. Categorías permitidas: ${CATS.join(', ')}.\nFormato: {"descripcion":"descripción técnica breve para el cliente","unidad":"${r.unit}","lineas":[{"categoria":"Mano de obra","descripcion":"","unidad":"h","cantidad":0,"costo_unitario":0}]}`);
-    r.lines=(j.lineas||[]).map(x=>L(CATS.includes(x.categoria)?x.categoria:'Otros',String(x.descripcion||''),String(x.unidad||'u'),num(x.cantidad),r2(num(x.costo_unitario))));
+    r.sync=true;r.lines=(j.lineas||[]).map(x=>L(CATS.includes(x.categoria)?x.categoria:'Otros',String(x.descripcion||''),String(x.unidad||'u'),num(x.cantidad),r2(num(x.costo_unitario))));
     if(!r.desc&&j.descripcion)r.desc=String(j.descripcion);save();renderEdit();toast('Receta generada: edite, agregue o quite lo que necesite');
   }catch(err){busy(b,false);toast(err.message||'No se pudo consultar la IA')}};
   r.lines.length?ask('La IA reemplazará los componentes actuales de este ítem. ¿Continuar?',go):go();
@@ -479,7 +498,7 @@ function pickCatalog(){
 function sheetHTML(d){
   const C=S.company,t=totals(d),p=d.party||{},isOC=d.type==='OC';
   let n=0;
-  const rows=d.items.map(r=>{n++;const f=1+num(r.margin)/100;
+  const rows=d.items.map(r=>{n++;const rc=recCost(r),f=rc>0?recUnit(r)/rc:1+num(r.margin)/100;
     let h=`<tr><td>${n}</td><td><b>${esc(r.name)}</b>${r.desc?`<div class="ds">${esc(r.desc)}</div>`:''}</td><td>${esc(r.unit)}</td><td class="n">${num(r.qty).toLocaleString('es-EC')}</td><td class="n">${money(recUnit(r))}</td><td class="n">${money(recTotal(r))}</td></tr>`;
     if(d.detail==='scope'&&r.lines.length)h+=r.lines.map(l=>`<tr class="sub"><td></td><td>• ${esc(l.desc)}</td><td>${esc(l.unit)}</td><td class="n">${num(l.qty).toLocaleString('es-EC')}</td><td></td><td></td></tr>`+(l.subs||[]).map(u=>`<tr class="sub sub2"><td></td><td>– ${esc(u.desc)}</td><td>${esc(u.unit)}</td><td class="n">${num(u.qty).toLocaleString('es-EC')}</td><td></td><td></td></tr>`).join('')).join('');
     if(d.detail==='full'&&r.lines.length)h+=r.lines.map(l=>`<tr class="sub"><td></td><td>${esc(l.cat)} · ${esc(l.desc)}</td><td>${esc(l.unit)}</td><td class="n">${num(l.qty).toLocaleString('es-EC')}</td><td class="n">${money(r2(lineUnit(l)*f))}</td><td class="n">${money(r2(lineCost(l)*f))}</td></tr>`+(l.subs||[]).map(u=>`<tr class="sub sub2"><td></td><td>– ${esc(u.desc)}</td><td>${esc(u.unit)}</td><td class="n">${num(u.qty).toLocaleString('es-EC')}</td><td class="n">${money(r2(num(u.cost)*f))}</td><td class="n">${money(r2(subCost(u)*f))}</td></tr>`).join('')).join('');
