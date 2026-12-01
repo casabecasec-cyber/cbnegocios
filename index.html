@@ -104,6 +104,8 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .s-it td{padding:5px 6px;border-bottom:1px solid #e2e2e2;vertical-align:top;color:#111}
 .s-it tr.sub td{padding:2px 6px;font-size:8pt;color:#555;border-bottom:1px dotted #e6e6e6}
 .s-it tr.sub td:nth-child(2){padding-left:18px}
+.s-it tr.sub2 td{font-size:7.6pt;color:#777}.s-it tr.sub2 td:nth-child(2){padding-left:32px}
+.lines tr.subrow td{background:var(--soft)}.lines tr.subrow td.d{padding-left:22px}.sublbl{font-size:12px;color:var(--mut);white-space:nowrap}
 .s-it .ds{font-size:8pt;color:#555;margin-top:2px;white-space:pre-wrap}
 .s-foot{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin-top:10px;align-items:start}
 .s-tot td{border:0;padding:3px 6px;font-size:9pt;color:#111}
@@ -222,8 +224,9 @@ const LOCALK=()=>LS+'_'+UID;
 function saveLocal(){try{localStorage.setItem(LOCALK(),JSON.stringify({ai:S.ai,cur:S.cur}))}catch(e){}}
 function loadLocal(){try{return JSON.parse(localStorage.getItem(LOCALK()))||{}}catch(e){return {}}}
 const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v):[];
-function fixDoc(d){d.items=arr(d.items).map(r=>{r.lines=arr(r.lines).map(l=>{l.ai=l.ai?arr(l.ai):null;return l});return r});d.cond=Object.assign({pago:'',plazo:'',garantia:'',lugar:'',obs:''},d.cond||{});d.party=d.party||null;d.discount=d.discount||0;return d}
-function normalize(v){const loc=loadLocal(),def=seed().company;return {company:Object.assign(def,v.company||{}),seq:v.seq||{},clients:arr(v.clients),providers:arr(v.providers),catalog:arr(v.catalog).map(c=>{c.lines=arr(c.lines);return c}),docs:arr(v.docs).map(fixDoc),ai:Object.assign({key:'',model:'gemini-2.5-flash'},loc.ai||{}),cur:loc.cur||''}}
+function fixLine(l){l.ai=l.ai?arr(l.ai):null;l.subs=arr(l.subs).map(u=>{u.ai=u.ai?arr(u.ai):null;return u});return l}
+function fixDoc(d){d.items=arr(d.items).map(r=>{r.lines=arr(r.lines).map(fixLine);return r});d.cond=Object.assign({pago:'',plazo:'',garantia:'',lugar:'',obs:''},d.cond||{});d.party=d.party||null;d.discount=d.discount||0;return d}
+function normalize(v){const loc=loadLocal(),def=seed().company;return {company:Object.assign(def,v.company||{}),seq:v.seq||{},clients:arr(v.clients),providers:arr(v.providers),catalog:arr(v.catalog).map(c=>{c.lines=arr(c.lines).map(fixLine);return c}),docs:arr(v.docs).map(fixDoc),ai:Object.assign({key:'',model:'gemini-2.5-flash'},loc.ai||{}),cur:loc.cur||''}}
 function flat(){const o={company:S.company};['clients','providers','catalog','docs'].forEach(k=>S[k].forEach(x=>o[k+'/'+x.id]=x));return o}
 function setSync(t,err){const e=$('#sync');e.textContent=t;e.classList.toggle('err',!!err)}
 function save(){saveLocal();clearTimeout(save._t);save._t=setTimeout(sync,600);setSync('Guardando…')}
@@ -238,7 +241,11 @@ async function sync(){
 async function nextSeq(t){const r=await db.ref(ROOT+'/seq/'+t).transaction(v=>(v||0)+1);const n=r.snapshot.val();S.seq[t]=n;return n}
 
 /* ---------- cálculos ---------- */
-const lineCost=l=>num(l.qty)*num(l.cost);
+const hasSubs=l=>!!(l.subs&&l.subs.length);
+const subCost=u=>num(u.qty)*num(u.cost);
+const lineUnit=l=>hasSubs(l)?r2(l.subs.reduce((a,u)=>a+subCost(u),0)):num(l.cost);
+const lineCost=l=>num(l.qty)*lineUnit(l);
+const chipsHTML=o=>`<div class="chips">${o.ai.map((p,k)=>`<button class="chip ${num(o.cost)===num(p.valor)?'on':''}" data-pick="${k}" title="${esc(p.nota||'')}">${esc(p.nivel)} ${money(num(p.valor))}</button>`).join('')}</div>`;
 const recCost=r=>r.lines.reduce((a,l)=>a+lineCost(l),0);
 const recUnit=r=>r2(recCost(r)*(1+num(r.margin)/100));
 const recTotal=r=>r2(recUnit(r)*num(r.qty));
@@ -328,18 +335,19 @@ $('#v-docs').addEventListener('input',e=>{if(e.target.id==='fText'){fText=e.targ
 $('#v-docs').addEventListener('change',e=>{if(e.target.id==='fType'){fType=e.target.value;renderDocs()}if(e.target.dataset.st&&isAdmin()){S.docs.find(d=>d.id===e.target.dataset.st).status=e.target.value;save();toast('Estado actualizado')}});
 
 /* ---------- EDITOR ---------- */
-let mode='edit';
+let mode='edit';const prevNum={};
 function renderEdit(){
   const d=cur(),V=$('#v-edit');
   if(!d){V.innerHTML=`<div class="empty">Seleccione o cree un documento desde <b>Documentos</b>.</div>`;return}
   const isOC=d.type==='OC',plist=partyList(d.type);
   V.innerHTML=`
-  <div class="head"><div><span class="pill ${d.type}">${TYPES[d.type]}</span><h2 style="margin-top:6px">${esc(d.num)}</h2>${d.sample?'<div class="mut small">Documento de ejemplo con valores referenciales; edítelo libremente.</div>':''}</div>
+  <div class="head"><div><span class="pill ${d.type}">${TYPES[d.type]}</span><h2 style="margin-top:6px" id="docNum">${esc(d.num)}</h2>${d.sample?'<div class="mut small">Documento de ejemplo con valores referenciales; edítelo libremente.</div>':''}</div>
    <div class="row"><div class="seg"><button data-mode="edit" class="${mode==='edit'?'on':''}">Editar</button><button data-mode="prev" class="${mode==='prev'?'on':''}">Vista previa</button></div>
    <button class="btn" data-act="print">Imprimir</button><button class="btn" data-act="pdf">PDF</button><button class="btn pri" data-act="mail">Enviar por correo</button></div></div>
   <div id="edArea" style="display:${mode==='edit'?'block':'none'}">
    <div class="card"><div class="grid">
     <div style="grid-column:span 2"><label>${isOC?'Proveedor':'Cliente'}</label><div class="row" style="flex-wrap:nowrap"><select data-d="partyId"><option value="">— Seleccione —</option>${plist.map(p=>`<option value="${p.id}" ${d.partyId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="btn sm" data-act="newParty" title="Nuevo">+ Nuevo</button></div></div>
+    <div><label>N.º de ${TYPES[d.type].toLowerCase()}</label><input data-d="num" value="${esc(d.num)}" maxlength="40" autocomplete="off"></div>
     <div><label>Fecha de emisión</label><input type="date" data-d="date" value="${esc(d.date)}"></div>
     <div><label>${isOC?'Plazo de entrega (días)':'Validez de la oferta (días)'}</label><input type="number" min="0" data-d="validity" value="${esc(d.validity)}"></div>
     <div><label>Descuento general (%)</label><input type="number" min="0" step="0.01" data-d="discount" value="${esc(d.discount)}"></div>
@@ -374,12 +382,18 @@ function recHTML(r,i,isOC){
     <div class="wide"><label>Descripción para el cliente</label><input data-r="desc" value="${esc(r.desc)}"></div>
    </div>
    <div style="padding:6px 10px;overflow-x:auto"><table class="lines"><thead><tr><th class="c-cat">Categoría</th><th>Componente / artículo</th><th class="c-u">Unidad</th><th class="c-q n">Cant.</th><th class="c-p n">Costo unit.</th><th class="c-t n">Total</th><th class="c-a"></th></tr></thead><tbody>
-   ${r.lines.map((l,j)=>`<tr data-li="${j}"><td class="c-cat"><select data-l="cat">${CATS.map(c=>`<option ${l.cat===c?'selected':''}>${c}</option>`).join('')}</select></td>
-     <td class="d"><input data-l="desc" value="${esc(l.desc)}" placeholder="Nombre del artículo">${l.ai?`<div class="chips">${l.ai.map((p,k)=>`<button class="chip ${num(l.cost)===num(p.valor)?'on':''}" data-pick="${k}" title="${esc(p.nota||'')}">${esc(p.nivel)} ${money(num(p.valor))}</button>`).join('')}</div>`:''}</td>
+   ${r.lines.map((l,j)=>{const hs=hasSubs(l);return `<tr data-li="${j}"><td class="c-cat"><select data-l="cat">${CATS.map(c=>`<option ${l.cat===c?'selected':''}>${c}</option>`).join('')}</select></td>
+     <td class="d"><input data-l="desc" value="${esc(l.desc)}" placeholder="Nombre del artículo">${!hs&&l.ai?chipsHTML(l):''}</td>
      <td class="c-u"><input data-l="unit" value="${esc(l.unit)}"></td><td class="c-q"><input type="number" min="0" step="any" data-l="qty" value="${esc(l.qty)}" style="text-align:right"></td>
-     <td class="c-p"><input type="number" min="0" step="any" data-l="cost" value="${esc(l.cost)}" style="text-align:right"></td>
+     <td class="c-p"><input type="number" min="0" step="any" data-l="cost" id="lc-${l.id}" value="${hs?lineUnit(l).toFixed(2):esc(l.cost)}" ${hs?'disabled title="Suma de los subcomponentes"':''} style="text-align:right"></td>
      <td class="c-t n" id="lt-${l.id}"></td>
-     <td class="c-a"><div class="row" style="flex-wrap:nowrap;gap:2px"><button class="btn sm ghost" data-act="aiPrice" title="3 precios aproximados con IA" ${aiReady()?'':'disabled'}>3 precios</button><button class="btn sm del" data-act="delLine" aria-label="Quitar">✕</button></div></td></tr>`).join('')}
+     <td class="c-a"><div class="row" style="flex-wrap:nowrap;gap:2px"><button class="btn sm ghost" data-act="addSub" title="Agregar subcomponente">+ Sub</button><button class="btn sm ghost" data-act="aiPrice" title="3 precios aproximados con IA" ${aiReady()&&!hs?'':'disabled'}>3 precios</button><button class="btn sm del" data-act="delLine" aria-label="Quitar">✕</button></div></td></tr>
+     ${(l.subs||[]).map((u,k)=>`<tr class="subrow" data-li="${j}" data-si="${k}"><td class="c-cat sublbl">↳ subcomponente</td>
+       <td class="d"><input data-s="desc" value="${esc(u.desc)}" placeholder="Detalle del subcomponente">${u.ai?chipsHTML(u):''}</td>
+       <td class="c-u"><input data-s="unit" value="${esc(u.unit)}"></td><td class="c-q"><input type="number" min="0" step="any" data-s="qty" value="${esc(u.qty)}" style="text-align:right"></td>
+       <td class="c-p"><input type="number" min="0" step="any" data-s="cost" value="${esc(u.cost)}" style="text-align:right"></td>
+       <td class="c-t n" id="st-${u.id}"></td>
+       <td class="c-a"><div class="row" style="flex-wrap:nowrap;gap:2px"><button class="btn sm ghost" data-act="aiPrice" ${aiReady()?'':'disabled'}>3 precios</button><button class="btn sm del" data-act="delSub" aria-label="Quitar subcomponente">✕</button></div></td></tr>`).join('')}`}).join('')}
    </tbody></table></div>
    <div class="rec-f"><div class="row"><button class="btn sm" data-act="addLine">+ Componente</button><button class="btn sm mint" data-act="aiRec" ${aiReady()?'':'disabled'}>${r.lines.length?'Rehacer':'Generar'} receta con IA</button><button class="btn sm ghost" data-act="saveCat">Guardar receta</button><button class="btn sm ghost" data-act="up" aria-label="Subir">↑</button><button class="btn sm del" data-act="delRec">Eliminar ítem</button></div>
     <div class="row small"><span>Costo u.: <b id="rc-${r.id}"></b></span><span>Precio u.: <b id="ru-${r.id}"></b></span><span>Total: <b id="rt-${r.id}"></b></span></div></div>
@@ -387,25 +401,31 @@ function recHTML(r,i,isOC){
 }
 function updTotals(){
   const d=cur();if(!d)return;
-  d.items.forEach(r=>{r.lines.forEach(l=>{const e=document.getElementById('lt-'+l.id);if(e)e.textContent=money(lineCost(l))});
+  d.items.forEach(r=>{r.lines.forEach(l=>{const e=document.getElementById('lt-'+l.id);if(e)e.textContent=money(lineCost(l));if(hasSubs(l)){const c=document.getElementById('lc-'+l.id);if(c)c.value=lineUnit(l).toFixed(2);l.subs.forEach(u=>{const x=document.getElementById('st-'+u.id);if(x)x.textContent=money(subCost(u))})}});
     const s=(k,v)=>{const e=document.getElementById(k+r.id);if(e)e.textContent=money(v)};s('rc-',recCost(r));s('ru-',recUnit(r));s('rt-',recTotal(r))});
   const t=totals(d),tb=$('#totbar');
   if(tb)tb.innerHTML=`<span>Subtotal ${money(t.n15+t.n0)}${t.dsc?` <span style="opacity:.7">(desc. ${money(t.dsc)})</span>`:''}</span><span>IVA ${S.company.iva}% ${money(t.iva)}</span>${d.type!=='OC'?`<span style="opacity:.75">Costo ${money(t.cost)} · Utilidad ${money(t.n15+t.n0-t.cost)}</span>`:''}<b>TOTAL ${money(t.total)}</b>`;
 }
 const edit=$('#v-edit');
 edit.addEventListener('input',e=>{const t=e.target,d=cur();if(!d||!canEdit(d))return;const ri=t.closest('[data-ri]')?.dataset.ri,li=t.closest('[data-li]')?.dataset.li;
-  if(t.dataset.d&&t.dataset.d!=='partyId'){d[t.dataset.d]=t.type==='number'?num(t.value):t.value}
+  if(t.dataset.d==='num'){prevNum[d.id]=prevNum[d.id]||d.num;d.num=t.value;$('#docNum').textContent=t.value||'—'}
+  else if(t.dataset.d&&t.dataset.d!=='partyId'){d[t.dataset.d]=t.type==='number'?num(t.value):t.value}
   else if(t.dataset.c){d.cond[t.dataset.c]=t.value}
+  else if(t.dataset.s!=null){const si=t.closest('[data-si]').dataset.si,u=d.items[ri].lines[li].subs[si];u[t.dataset.s]=['qty','cost'].includes(t.dataset.s)?num(t.value):t.value}
   else if(t.dataset.l!=null&&li!=null){const l=d.items[ri].lines[li];l[t.dataset.l]=['qty','cost'].includes(t.dataset.l)?num(t.value):t.value}
   else if(t.dataset.r){const r=d.items[ri];r[t.dataset.r]=t.dataset.r==='iva'?t.value==='1':['qty','margin'].includes(t.dataset.r)?num(t.value):t.value}
   else return;
   d.sample=false;save();updTotals();
 });
-edit.addEventListener('change',e=>{const t=e.target,d=cur();if(t.dataset.d==='partyId'&&canEdit(d)){d.partyId=t.value;const p=partyList(d.type).find(x=>x.id===t.value);d.party=p?{...p}:null;save()}});
+edit.addEventListener('change',e=>{const t=e.target,d=cur();
+  if(t.dataset.d==='num'&&canEdit(d)){const v=t.value.trim();if(!v){t.value=d.num=prevNum[d.id]||d.num;toast('El número no puede quedar vacío');return}
+    d.num=v;t.value=v;$('#docNum').textContent=v;const dup=S.docs.find(x=>x!==d&&x.type===d.type&&x.num.toLowerCase()===v.toLowerCase());
+    if(dup)toast('Atención: ya existe otro documento con el número '+v);else toast('Número actualizado');save();return}if(t.dataset.d==='partyId'&&canEdit(d)){d.partyId=t.value;const p=partyList(d.type).find(x=>x.id===t.value);d.party=p?{...p}:null;save()}});
 edit.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=cur();
   const ri=b.closest('[data-ri]')?.dataset.ri,li=b.closest('[data-li]')?.dataset.li,r=d?.items[ri];
   if(b.dataset.mode){mode=b.dataset.mode;renderEdit();return}
-  if(b.dataset.pick!=null){const l=r.lines[li];l.cost=num(l.ai[b.dataset.pick].valor);save();renderEdit();return}
+  const si=b.closest('[data-si]')?.dataset.si;
+  if(b.dataset.pick!=null){if(!canEdit(d))return;const l=r.lines[li],o=si!=null?l.subs[si]:l;o.cost=num(o.ai[b.dataset.pick].valor);save();renderEdit();return}
   const a=b.dataset.act;if(!a)return;
   if(!['print','pdf','mail'].includes(a)&&!canEdit(d)){toast('Documento de solo lectura');return}
   if(a==='addRec'){d.items.push({id:uid(),name:'',desc:'',kind:'Servicio',unit:'u',qty:1,margin:d.type==='OC'?0:25,iva:true,lines:[]});save();renderEdit();setTimeout(()=>{const x=[...document.querySelectorAll('[data-r=name]')].pop();x&&x.focus()},0)}
@@ -416,7 +436,9 @@ edit.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   if(a==='saveCat'){if(!r.name){toast('Ponga un nombre al ítem');return}const c=JSON.parse(JSON.stringify(r));c.id=uid();const i=S.catalog.findIndex(x=>x.name===r.name);if(i>=0&&!isAdmin()){toast('Ya existe una receta con ese nombre; solo el administrador puede reemplazarla');return}if(i>=0){c.id=S.catalog[i].id;S.catalog[i]=c}else S.catalog.push(c);save();toast('Receta guardada en el catálogo')}
   if(a==='fromCat')pickCatalog();
   if(a==='newParty')partyForm(d.type==='OC'?'providers':'clients',null,p=>{d.partyId=p.id;d.party={...p};save();renderEdit()});
-  if(a==='aiPrice')await aiPrice(b,d,r,r.lines[li]);
+  if(a==='aiPrice')await aiPrice(b,d,r,si!=null?r.lines[li].subs[si]:r.lines[li],si!=null?r.lines[li]:null);
+  if(a==='addSub'){const l=r.lines[li];l.subs=l.subs||[];if(!l.subs.length&&num(l.cost))l.subs.push({id:uid(),desc:l.desc||'Subcomponente',unit:'u',qty:1,cost:num(l.cost),ai:null});l.subs.push({id:uid(),desc:'',unit:'u',qty:1,cost:0,ai:null});l.ai=null;save();renderEdit();setTimeout(()=>{const x=document.querySelectorAll(`[data-ri="${ri}"] [data-li="${li}"][data-si] [data-s=desc]`);x[x.length-1]?.focus()},0)}
+  if(a==='delSub'){const l=r.lines[li];l.subs.splice(si,1);if(!l.subs.length)l.cost=0;save();renderEdit()}
   if(a==='aiRec')await aiRecipe(b,d,r);
   if(a==='aiScope')await aiScope(b,d);
   if(a==='print')doPrint(d);
@@ -424,10 +446,10 @@ edit.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   if(a==='mail')doMail(d);
 });
 function busy(b,on){if(on){b._t=b.innerHTML;b.innerHTML='<span class="spin"></span> IA…';b.disabled=true}else{b.innerHTML=b._t;b.disabled=false}}
-async function aiPrice(b,d,r,l){
+async function aiPrice(b,d,r,l,parent){
   if(!l.desc){toast('Escriba primero el nombre del artículo');return}
   busy(b,true);
-  try{const j=await askAI(`${CTX}\nEstima 3 precios unitarios aproximados (costo de compra o de contratación en Ecuador) para:\nArtículo: "${l.desc}"\nCategoría: ${l.cat}\nUnidad: ${l.unit}\nContexto del ítem: "${r.name}" – ${r.desc}\nProyecto: ${d.subject}\nFormato: {"precios":[{"nivel":"Económico","valor":0,"nota":"breve justificación o tipo de proveedor"},{"nivel":"Promedio","valor":0,"nota":""},{"nivel":"Alto","valor":0,"nota":""}]}`);
+  try{const j=await askAI(`${CTX}\nEstima 3 precios unitarios aproximados (costo de compra o de contratación en Ecuador) para:\nArtículo: "${l.desc}"\nCategoría: ${(parent||l).cat}\nUnidad: ${l.unit}\n${parent?`Es subcomponente de: "${parent.desc}"\n`:""}Contexto del ítem: "${r.name}" – ${r.desc}\nProyecto: ${d.subject}\nFormato: {"precios":[{"nivel":"Económico","valor":0,"nota":"breve justificación o tipo de proveedor"},{"nivel":"Promedio","valor":0,"nota":""},{"nivel":"Alto","valor":0,"nota":""}]}`);
     l.ai=(j.precios||[]).slice(0,3).map(p=>({nivel:String(p.nivel||''),valor:r2(num(p.valor)),nota:String(p.nota||'')}));
     if(!num(l.cost)&&l.ai[1])l.cost=l.ai[1].valor;save();renderEdit();toast('Elija uno de los 3 precios o escriba el suyo');
   }catch(err){busy(b,false);toast(err.message||'No se pudo consultar la IA')}
@@ -459,8 +481,8 @@ function sheetHTML(d){
   let n=0;
   const rows=d.items.map(r=>{n++;const f=1+num(r.margin)/100;
     let h=`<tr><td>${n}</td><td><b>${esc(r.name)}</b>${r.desc?`<div class="ds">${esc(r.desc)}</div>`:''}</td><td>${esc(r.unit)}</td><td class="n">${num(r.qty).toLocaleString('es-EC')}</td><td class="n">${money(recUnit(r))}</td><td class="n">${money(recTotal(r))}</td></tr>`;
-    if(d.detail==='scope'&&r.lines.length)h+=r.lines.map(l=>`<tr class="sub"><td></td><td>• ${esc(l.desc)}</td><td>${esc(l.unit)}</td><td class="n">${num(l.qty).toLocaleString('es-EC')}</td><td></td><td></td></tr>`).join('');
-    if(d.detail==='full'&&r.lines.length)h+=r.lines.map(l=>`<tr class="sub"><td></td><td>${esc(l.cat)} · ${esc(l.desc)}</td><td>${esc(l.unit)}</td><td class="n">${num(l.qty).toLocaleString('es-EC')}</td><td class="n">${money(r2(num(l.cost)*f))}</td><td class="n">${money(r2(lineCost(l)*f))}</td></tr>`).join('');
+    if(d.detail==='scope'&&r.lines.length)h+=r.lines.map(l=>`<tr class="sub"><td></td><td>• ${esc(l.desc)}</td><td>${esc(l.unit)}</td><td class="n">${num(l.qty).toLocaleString('es-EC')}</td><td></td><td></td></tr>`+(l.subs||[]).map(u=>`<tr class="sub sub2"><td></td><td>– ${esc(u.desc)}</td><td>${esc(u.unit)}</td><td class="n">${num(u.qty).toLocaleString('es-EC')}</td><td></td><td></td></tr>`).join('')).join('');
+    if(d.detail==='full'&&r.lines.length)h+=r.lines.map(l=>`<tr class="sub"><td></td><td>${esc(l.cat)} · ${esc(l.desc)}</td><td>${esc(l.unit)}</td><td class="n">${num(l.qty).toLocaleString('es-EC')}</td><td class="n">${money(r2(lineUnit(l)*f))}</td><td class="n">${money(r2(lineCost(l)*f))}</td></tr>`+(l.subs||[]).map(u=>`<tr class="sub sub2"><td></td><td>– ${esc(u.desc)}</td><td>${esc(u.unit)}</td><td class="n">${num(u.qty).toLocaleString('es-EC')}</td><td class="n">${money(r2(num(u.cost)*f))}</td><td class="n">${money(r2(subCost(u)*f))}</td></tr>`).join('')).join('');
     return h}).join('');
   const conds=[[isOC?'Condiciones de pago':'Forma de pago',d.cond.pago],[isOC?'Entrega':'Plazo de ejecución',d.cond.plazo],['Garantía',d.cond.garantia],[isOC?'Lugar de entrega':'Lugar de ejecución',d.cond.lugar],['Observaciones',d.cond.obs]].filter(x=>x[1]);
   return `<div class="sheet" style="--ac:${esc(C.accent||'#0b0b0b')}">
