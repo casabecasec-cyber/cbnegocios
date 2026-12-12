@@ -139,6 +139,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
   #printArea .sheet{box-shadow:none;margin:0;width:210mm;min-height:297mm}
 }
 #printArea{display:none}
+#saveBtn.dirty{background:var(--warn);border-color:var(--warn);color:#fff}
 .refc{min-width:150px}.refc small{display:block;font-size:12px;color:var(--mut);white-space:nowrap}.refc .warnc{color:var(--warn)}.refc .okc{color:#15803d}.refh{background:var(--mint);color:#0b0b0b!important;border-radius:6px 6px 0 0}
 .cgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 .ccard{text-align:left;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg);cursor:pointer;display:grid;gap:8px;font:inherit;color:inherit}
@@ -194,7 +195,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
     <button data-v="catalog">Recetas</button>
     <button data-v="settings">Ajustes</button>
   </nav>
-  <div class="who"><span id="sync">—</span><span id="whoName"></span><button class="btn sm ghost" id="logout">Salir</button></div>
+  <div class="who"><button class="btn sm pri" id="saveBtn" title="Guardar ahora (Ctrl+S)">💾 Guardar</button><span id="sync">—</span><span id="whoName"></span><button class="btn sm ghost" id="logout">Salir</button></div>
 </header>
 <main>
   <section class="view on" id="v-docs"></section>
@@ -263,14 +264,16 @@ function fixDoc(d){d.items=arr(d.items).map(r=>{r.lines=arr(r.lines).map(fixLine
 function normalize(v){const loc=loadLocal(),def=seed().company;return {company:Object.assign(def,v.company||{}),seq:v.seq||{},clients:arr(v.clients),providers:arr(v.providers),catalog:arr(v.catalog).map(c=>{c.lines=arr(c.lines).map(fixLine);return c}),docs:arr(v.docs).map(fixDoc),contracts:arr(v.contracts).map(fixContract),ai:Object.assign({key:'',model:'gemini-2.5-flash'},loc.ai||{}),cur:loc.cur||''}}
 function flat(){const o={company:S.company};['clients','providers','catalog','docs','contracts'].forEach(k=>S[k].forEach(x=>o[k+'/'+x.id]=x));return o}
 function setSync(t,err){const e=$('#sync');e.textContent=t;e.classList.toggle('err',!!err)}
-function save(){saveLocal();clearTimeout(save._t);save._t=setTimeout(sync,600);setSync('Guardando…')}
+function save(){saveLocal();clearTimeout(save._t);save._t=setTimeout(sync,1200);setSync('Cambios sin guardar…');const g=$('#saveBtn');if(g)g.classList.add('dirty')}
+async function saveNow(btn){clearTimeout(save._t);save._t=null;if(btn){btn.disabled=true;btn.textContent='Guardando…'}const ok=await sync();if(btn){btn.disabled=false;btn.textContent='💾 Guardar'}toast(ok?'✓ Información guardada en la nube':'No se pudo guardar. Revise su conexión e intente de nuevo.');return ok}
 async function sync(){
-  const f=flat(),up={};
+  save._t=null;setSync('Guardando…');const f=flat(),up={};
   for(const k in f){const j=JSON.stringify(f[k]);if(synced[k]!==j)up[k]=JSON.parse(j)}
   for(const k in synced)if(!(k in f))up[k]=null;
-  if(!Object.keys(up).length){setSync('Guardado ✓');return}
-  try{await db.ref(ROOT).update(up);for(const k in up){if(up[k]===null)delete synced[k];else synced[k]=JSON.stringify(up[k])}setSync('Guardado ✓')}
-  catch(e){setSync('No guardado',true);toast(/permission/i.test(e.message)?'Su usuario no tiene permiso para este cambio. Recargue la página.':'Error al guardar en Firebase: '+e.message)}
+  const done=()=>{setSync('Guardado ✓ '+new Date().toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'}));const g=$('#saveBtn');if(g)g.classList.remove('dirty')};
+  if(!Object.keys(up).length){done();return true}
+  try{await db.ref(ROOT).update(up);for(const k in up){if(up[k]===null)delete synced[k];else synced[k]=JSON.stringify(up[k])}done();return true}
+  catch(e){setSync('No guardado',true);toast(/permission/i.test(e.message)?'Su usuario no tiene permiso para este cambio. Recargue la página.':'Error al guardar en Firebase: '+e.message);return false}
 }
 async function nextSeq(t){const r=await db.ref(ROOT+'/seq/'+t).transaction(v=>(v||0)+1);const n=r.snapshot.val();S.seq[t]=n;return n}
 
@@ -405,7 +408,7 @@ function renderEdit(){
     <div><label>${isOC?'Plazo de entrega (días)':'Validez de la oferta (días)'}</label><input type="number" min="0" data-d="validity" value="${esc(d.validity)}"></div>
     <div><label>Descuento general (%)</label><input type="number" min="0" step="0.01" data-d="discount" value="${esc(d.discount)}"></div>
     <div style="grid-column:1/-1"><label>Asunto / Referencia</label><input data-d="subject" value="${esc(d.subject)}" placeholder="Ej.: Suministro e instalación de…"></div>
-    <div style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><label>Alcance técnico</label><button class="btn sm ghost" data-act="aiScope" ${aiReady()?'':'disabled'}>Redactar con IA</button></div><textarea data-d="scope" rows="5" placeholder="Descripción técnica del trabajo, normas aplicables, exclusiones…">${esc(d.scope)}</textarea></div>
+    <div style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><label>Alcance técnico</label><button class="btn sm ghost" data-act="aiScope" >Redactar con IA</button></div><textarea data-d="scope" rows="5" placeholder="Descripción técnica del trabajo, normas aplicables, exclusiones…">${esc(d.scope)}</textarea></div>
    </div></div>
    <div class="row" style="justify-content:space-between;margin-top:18px"><h3 style="font-size:20px">Ítems y recetas de costo</h3><div class="row"><span class="aiTag ${aiReady()?'ok':''}">${aiLabel()}</span><button class="btn mint" data-act="addRec">+ Ítem con receta</button><button class="btn ghost" data-act="fromCat">Desde recetas guardadas</button></div></div>
    <div id="recs">${d.items.map((r,i)=>recHTML(r,i,isOC)).join('')||'<div class="empty" style="margin-top:12px">Agregue un ítem. Cada ítem es una receta: componentes con costo unitario, y el sistema calcula el total.</div>'}</div>
@@ -442,15 +445,15 @@ function recHTML(r,i,isOC){
      <td class="c-u"><input data-l="unit" value="${esc(l.unit)}"></td><td class="c-q"><input type="number" min="0" step="any" data-l="qty" value="${esc(l.qty)}" style="text-align:right"></td>
      <td class="c-p"><input type="number" min="0" step="any" data-l="cost" id="lc-${l.id}" value="${hs?lineUnit(l).toFixed(2):esc(l.cost)}" ${hs?'disabled title="Suma de los subcomponentes"':''} style="text-align:right"></td>
      <td class="c-t n" id="lt-${l.id}"></td>
-     <td class="c-a"><div class="row" style="flex-wrap:nowrap;gap:2px"><button class="btn sm ghost" data-act="addSub" title="Agregar subcomponente">+ Sub</button><button class="btn sm ghost" data-act="aiPrice" title="3 precios aproximados con IA" ${aiReady()&&!hs?'':'disabled'}>3 precios</button><button class="btn sm del" data-act="delLine" aria-label="Quitar">✕</button></div></td></tr>
+     <td class="c-a"><div class="row" style="flex-wrap:nowrap;gap:2px"><button class="btn sm ghost" data-act="addSub" title="Agregar subcomponente">+ Sub</button><button class="btn sm ghost" data-act="aiPrice" title="3 precios aproximados con IA" ${!hs?'':'disabled'}>3 precios</button><button class="btn sm del" data-act="delLine" aria-label="Quitar">✕</button></div></td></tr>
      ${(l.subs||[]).map((u,k)=>`<tr class="subrow" data-li="${j}" data-si="${k}"><td class="c-cat sublbl">↳ subcomponente</td>
        <td class="d"><textarea class="grow" rows="1" data-s="desc" placeholder="Detalle del subcomponente">${esc(u.desc)}</textarea>${u.ai?chipsHTML(u):''}</td>
        <td class="c-u"><input data-s="unit" value="${esc(u.unit)}"></td><td class="c-q"><input type="number" min="0" step="any" data-s="qty" value="${esc(u.qty)}" style="text-align:right"></td>
        <td class="c-p"><input type="number" min="0" step="any" data-s="cost" value="${esc(u.cost)}" style="text-align:right"></td>
        <td class="c-t n" id="st-${u.id}"></td>
-       <td class="c-a"><div class="row" style="flex-wrap:nowrap;gap:2px"><button class="btn sm ghost" data-act="aiPrice" ${aiReady()?'':'disabled'}>3 precios</button><button class="btn sm del" data-act="delSub" aria-label="Quitar subcomponente">✕</button></div></td></tr>`).join('')}`}).join('')}
+       <td class="c-a"><div class="row" style="flex-wrap:nowrap;gap:2px"><button class="btn sm ghost" data-act="aiPrice" >3 precios</button><button class="btn sm del" data-act="delSub" aria-label="Quitar subcomponente">✕</button></div></td></tr>`).join('')}`}).join('')}
    </tbody></table></div>
-   <div class="rec-f"><div class="row"><button class="btn sm" data-act="addLine">+ Componente</button><button class="btn sm mint" data-act="aiRec" ${aiReady()?'':'disabled'}>${r.lines.length?'Rehacer':'Generar'} receta con IA</button><button class="btn sm ghost" data-act="saveCat">Guardar receta</button><button class="btn sm ghost" data-act="up" aria-label="Subir">↑</button><button class="btn sm del" data-act="delRec">Eliminar ítem</button></div>
+   <div class="rec-f"><div class="row"><button class="btn sm" data-act="addLine">+ Componente</button><button class="btn sm mint" data-act="aiRec" >${r.lines.length?'Rehacer':'Generar'} receta con IA</button><button class="btn sm ghost" data-act="saveCat">Guardar receta</button><button class="btn sm ghost" data-act="up" aria-label="Subir">↑</button><button class="btn sm del" data-act="delRec">Eliminar ítem</button></div>
     <div class="row small"><span>Receta: <b id="rc-${r.id}"></b></span><span>Cant. × Costo u.: <b id="rci-${r.id}"></b></span><span>Precio u.: <b id="ru-${r.id}"></b></span><span>Total: <b id="rt-${r.id}"></b></span></div></div>
   </div>`;
 }
@@ -696,10 +699,10 @@ function cCalc(c){
     saldo:r2(ingreso-cobrado),amount:num(c.amount),avFin:bud?Math.min(1.5,exe/bud):0};
 }
 function refCell(l,i){const f=l.ref;
-  if(!f||!num(f.unit))return canC()?`<button class="btn sm ghost" data-cact="ref1" data-i="${i}" ${aiReady()?'':'disabled'}>🔎 Buscar</button>`:'<span class="mut small">—</span>';
+  if(!f||!num(f.unit))return canC()?`<button class="btn sm ghost" data-cact="ref1" data-i="${i}" >🔎 Buscar</button>`:'<span class="mut small">—</span>';
   const pu=num(l.unit_price),d=pu?(pu-num(f.unit))/num(f.unit):0,cls=Math.abs(d)<.1?'':d<0?'warnc':'okc';
   return `<b>${money(num(f.unit))}</b><small>/${esc(l.unit||'u')}${num(f.min)&&num(f.max)?` · ${money(num(f.min))}–${money(num(f.max))}`:''}</small><small>Total ${money(r2(num(f.unit)*num(l.qty)))}</small>${pu?`<small class="${cls}" title="${d<0?'Presupuesto por debajo del mercado: riesgo de quedarse corto':'Presupuesto igual o sobre el referencial'}">Presup. ${d>=0?'+':''}${pct(d)} vs ref.</small>`:''}
-   <span class="row" style="gap:2px;justify-content:flex-end;flex-wrap:nowrap">${canC()?`<button class="btn sm ghost" data-cact="useref" data-i="${i}" title="Usar como precio unitario presupuestado">Usar</button>`:''}<button class="btn sm ghost" data-cact="refsrc" data-i="${i}">Fuentes</button>${canC()?`<button class="btn sm ghost" data-cact="ref1" data-i="${i}" title="Volver a buscar" ${aiReady()?'':'disabled'}>↻</button>`:''}</span>`}
+   <span class="row" style="gap:2px;justify-content:flex-end;flex-wrap:nowrap">${canC()?`<button class="btn sm ghost" data-cact="useref" data-i="${i}" title="Usar como precio unitario presupuestado">Usar</button>`:''}<button class="btn sm ghost" data-cact="refsrc" data-i="${i}">Fuentes</button>${canC()?`<button class="btn sm ghost" data-cact="ref1" data-i="${i}" title="Volver a buscar" >↻</button>`:''}</span>`}
 function refTotal(c){const L=c.lines.filter(l=>l.ref&&num(l.ref.unit));if(!L.length)return '<span class="mut small">—</span>';const t=r2(L.reduce((a,l)=>a+num(l.ref.unit)*num(l.qty),0));return `<b>${money(t)}</b><small>${L.length} de ${c.lines.length} rubros</small>`}
 async function fetchRefs(c,idx){
   const items=idx.map(i=>{const l=c.lines[i];return {i,categoria:l.cat,descripcion:l.desc.replace(/\n/g,' ').slice(0,220),unidad:l.unit,cantidad:num(l.qty)}});
@@ -797,7 +800,7 @@ const CTABS=[['resumen','Resumen'],['presupuesto','Presupuesto y ejecución'],['
 function renderContract(){
   const c=C_(),k=cCalc(c),V=$('#v-contracts'),ro=canC()?'':'disabled';
   V.innerHTML=`<div class="head"><div><button class="btn sm ghost" data-cact="back">← Contratos</button><div class="row" style="margin-top:8px"><span class="pill">${esc(c.code)}</span><span class="pill st-${esc(c.status).replace(/\s/g,'')}">${esc(c.status)}</span>${c.sourceDoc?`<span class="mut small">desde ${esc(c.sourceDoc.num)}</span>`:''}</div><h2 style="margin-top:6px">${esc(c.name)}</h2><div class="mut small">${esc(c.client?.name||'Sin cliente')}${c.ext?' · Contrato/OC cliente N.º '+esc(c.ext):''}</div></div>
-   <div class="row"><button class="btn" data-cact="liqprint">Imprimir liquidación</button><button class="btn pri" data-cact="liqpdf">PDF liquidación</button>${canC()?'<button class="btn del" data-cact="delc">Eliminar</button>':''}</div></div>
+   <div class="row"><button class="btn pri" data-cact="savenow">💾 Guardar contrato</button><button class="btn" data-cact="liqprint">Imprimir liquidación</button><button class="btn pri" data-cact="liqpdf">PDF liquidación</button>${canC()?'<button class="btn del" data-cact="delc">Eliminar</button>':''}</div></div>
    <div class="kpis"><div class="kpi m"><span class="mut small">Ingreso (contrato + órdenes de cambio)</span><b>${mv('ingreso',k.ingreso)}</b></div><div class="kpi"><span class="mut small">Costo real a la fecha</span><b>${mv('costoReal',k.costoReal)}</b></div><div class="kpi"><span class="mut small">Utilidad proyectada</span><b>${mv('utilProy',k.utilProy,1)}</b><span class="mut small">${pct(k.mProy)} · presup. ${pct(k.mPres)}</span></div><div class="kpi"><span class="mut small">Saldo por cobrar</span><b>${mv('saldo',k.saldo)}</b></div></div>
    <nav class="subtabs scroll">${CTABS.map(([id,l])=>`<button data-ctab="${id}" class="${ctab===id?'on':''}">${l}${id==='imprev'&&c.imprev.length?` (${c.imprev.length})`:''}${id==='notas'&&c.notes.length?` (${c.notes.length})`:''}${id==='docs'&&c.files.length?` (${c.files.length})`:''}</button>`).join('')}</nav>
    <div id="ctBody">${({resumen:cResumen,presupuesto:cBudget,imprev:cImprev,cobros:cCobros,docs:cDocs,notas:cNotes,liq:cLiq})[ctab](c,k,ro)}</div>`;
@@ -828,7 +831,7 @@ function dayInfo(c){if(!c.start||!c.end)return '—';const d=Math.round((new Dat
 function cBudget(c,k){
   const groups=[...new Set(c.lines.map(l=>l.group||''))];
   return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut small" style="margin:0;max-width:70ch">Cada rubro tiene su presupuesto. En <b>Documentos</b> de cada rubro registre las <b>cotizaciones</b> (valor comprometido) y las <b>facturas</b> (valor ejecutado), con su archivo. Marque «Cerrado» cuando el rubro esté terminado.</p>
-   ${canC()?`<div class="row"><button class="btn mint" data-cact="addline">+ Rubro</button><button class="btn" data-cact="refall" ${aiReady()?'':'disabled'} title="Busca en internet con IA el costo referencial de cada rubro">🔎 Costos referenciales con IA</button><button class="btn ghost" data-cact="aibudget" ${aiReady()?'':'disabled'}>Presupuesto con IA</button></div>`:''}</div>
+   ${canC()?`<div class="row"><button class="btn mint" data-cact="addline">+ Rubro</button><button class="btn" data-cact="refall"  title="Busca en internet con IA el costo referencial de cada rubro">🔎 Costos referenciales con IA</button><button class="btn ghost" data-cact="aibudget" >Presupuesto con IA</button></div>`:''}</div>
    <div class="catbars">${RUBROS.filter(r=>k.byCat[r].bud||k.byCat[r].exe).map(r=>{const b=k.byCat[r],mx=Math.max(b.bud,b.exe,b.proj)||1;return `<div class="cb"><span>${r}</span><div><i class="b1" style="width:${b.bud/mx*100}%"></i><i class="b2" style="width:${b.exe/mx*100}%"></i></div><small>${money(b.exe)} de ${money(b.bud)}</small></div>`}).join('')}<div class="mut small"><i class="lg b1"></i> Presupuesto <i class="lg b2"></i> Ejecutado</div></div>
    <div class="scroll"><table class="btab"><thead><tr><th>Rubro</th><th>Descripción</th><th>Unidad</th><th class="n">Cant.</th><th class="n">P. unit. presup.</th><th class="n">Presupuesto</th><th class="n refh">Costo referencial</th><th class="n">Comprometido</th><th class="n">Ejecutado</th><th class="n">Variación</th><th>Estado</th><th></th></tr></thead><tbody>
    ${c.lines.length?c.lines.map((l,i)=>{const x=k.L[i],open=openLines.has(l.id),nf=l.exec.length;return `<tr class="${open?'open':''}"><td><select data-k="lines.${i}.cat">${RUBROS.map(r=>`<option ${l.cat===r?'selected':''}>${r}</option>`).join('')}</select></td>
@@ -884,7 +887,7 @@ function cNotes(c){
 }
 function cLiq(c,k){
   return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><div style="flex:1 1 420px"><label>Conclusión ejecutiva (aparece en la liquidación)</label><textarea class="grow" data-k="summary" rows="3" placeholder="Resumen del resultado del contrato, causas de desviaciones y recomendaciones.">${esc(c.summary)}</textarea></div>
-   ${canC()?`<button class="btn ghost" data-cact="aisum" ${aiReady()?'':'disabled'}>Redactar con IA</button>`:''}</div>
+   ${canC()?`<button class="btn ghost" data-cact="aisum" >Redactar con IA</button>`:''}</div>
    <div class="paper-wrap"><div>${liqHTML(c)}</div></div>`;
 }
 
@@ -947,6 +950,7 @@ CV.addEventListener('click',async e=>{
   const cc=e.target.closest('[data-copen]');if(cc){ccur=cc.dataset.copen;cview='detail';ctab='resumen';renderContracts();window.scrollTo(0,0);return}
   const tb=e.target.closest('[data-ctab]');if(tb){ctab=tb.dataset.ctab;renderContract();return}
   const b=e.target.closest('[data-cact]');if(!b)return;const a=b.dataset.cact,c=C_();
+  if(a==='savenow'){await saveNow(b);return}
   if(a==='back'){cview='list';renderContracts();return}
   if(a==='lessons'){cview='lessons';renderContracts();return}
   if(a==='liqprint'){$('#printArea').innerHTML=liqHTML(c);try{window.print()}catch(err){}return}
@@ -1001,9 +1005,27 @@ $('#lForm').addEventListener('submit',async e=>{e.preventDefault();lErr('');cons
   try{await auth.signInWithEmailAndPassword($('#lMail').value.trim(),$('#lPass').value)}catch(err){lErr(/password|credential|user-not-found/i.test(err.code||'')?'Correo o contraseña incorrectos.':/too-many/i.test(err.code||'')?'Demasiados intentos. Espere unos minutos.':'No se pudo iniciar sesión: '+(err.message||''))}
   finally{b.disabled=false;b.textContent='Entrar';$('#lPass').value=''}});
 $('#lReset').onclick=async()=>{const m=$('#lMail').value.trim();if(!m){lErr('Escriba su correo para enviarle el enlace.');return}try{await auth.sendPasswordResetEmail(m);lErr('Si el correo está registrado, recibirá un enlace para cambiar la contraseña.')}catch(e){lErr('No se pudo enviar el correo de recuperación.')}};
-$('#logout').onclick=()=>auth.signOut();
+function keyModal(after){
+  modal(`<h3>Activar la inteligencia artificial</h3>
+   <p>Para buscar costos referenciales, generar recetas y redactar textos, la app usa <b>Google Gemini</b>. Necesita una clave gratuita (una sola vez):</p>
+   <ol class="small" style="line-height:1.7"><li>Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> e inicie sesión con su cuenta de Google.</li><li>Pulse <b>«Create API key»</b> (Crear clave de API) y cópiela. Empieza con <code>AIza…</code></li><li>Péguela aquí abajo y pulse Guardar.</li></ol>
+   <label for="kKey">Clave de API de Gemini</label><input id="kKey" type="password" autocomplete="off" placeholder="AIza..." value="${esc(S.ai.key)}">
+   <label for="kModel" style="margin-top:10px">Modelo</label><input id="kModel" value="${esc(S.ai.model||'gemini-2.5-flash')}">
+   <p class="small mut">La clave se guarda solo en este navegador y con su usuario, no en la base de datos. Si usa otro equipo, debe pegarla allí también.</p>
+   <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x="close">Cancelar</button><button class="btn pri" id="kSave">Guardar clave</button></div>`);
+  setTimeout(()=>$('#kKey').focus(),0);
+  $('#kSave').onclick=()=>{const k=$('#kKey').value.trim();if(!/^AIza[\w-]{20,}$/.test(k)){toast('La clave no parece válida: debe empezar con AIza');return}
+    S.ai.key=k;S.ai.model=$('#kModel').value.trim()||'gemini-2.5-flash';saveLocal();closeModal();toast('IA activada ✓');
+    const v=document.querySelector('#tabs button.on')?.dataset.v;if(v)R[v]();after&&after()};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act=aiPrice],[data-act=aiRec],[data-act=aiScope],[data-cact=aibudget],[data-cact=aisum],[data-cact=ref1],[data-cact=refall]');
+  if(b&&!aiReady()){e.preventDefault();e.stopPropagation();keyModal()}},true);
+$('#logout').onclick=async()=>{if(save._t)await saveNow();auth.signOut()};
+$('#saveBtn').onclick=e=>saveNow(e.currentTarget);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&UID){e.preventDefault();document.activeElement?.blur?.();setTimeout(()=>saveNow($('#saveBtn')),0)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&save._t){clearTimeout(save._t);sync()}});
 let idleT;const IDLE=30*60*1000;
-const resetIdle=()=>{clearTimeout(idleT);if(UID)idleT=setTimeout(()=>{toast('Sesión cerrada por inactividad');auth.signOut()},IDLE)};
+const resetIdle=()=>{clearTimeout(idleT);if(UID)idleT=setTimeout(()=>{toast('Sesión cerrada por inactividad');(save._t?saveNow():Promise.resolve()).finally(()=>auth.signOut())},IDLE)};
 ['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,resetIdle,{passive:true}));
 window.addEventListener('beforeunload',e=>{if(save._t){e.preventDefault();e.returnValue=''}});
 auth.onAuthStateChanged(async u=>{
