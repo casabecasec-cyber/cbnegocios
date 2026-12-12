@@ -321,8 +321,8 @@ const aiLabel=()=>S.ai.key?'IA: Gemini':'IA sin configurar';
 function parseJ(t){t=String(t).replace(/```json|```/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
 async function askAIsearch(prompt){
   if(!S.ai.key)throw new Error('Configure la IA en Ajustes (clave de Google Gemini).');
-  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.ai.model||'gemini-2.5-flash')+':generateContent?key='+encodeURIComponent(S.ai.key);
-  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.2}})});
+  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.ai.model||'gemini-2.5-flash')+':generateContent';
+  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.ai.key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.2}})});
     const j=await res.json();if(!res.ok)throw new Error(j.error?.message||'Error de Gemini');
     const cand=j.candidates?.[0]||{},txt=(cand.content?.parts||[]).map(p=>p.text||'').join('');
     const src=(cand.groundingMetadata?.groundingChunks||[]).map(g=>g.web).filter(w=>w&&/^https:\/\//.test(w.uri)).map(w=>({t:String(w.title||w.uri).slice(0,120),u:w.uri})).slice(0,8);
@@ -331,7 +331,7 @@ async function askAIsearch(prompt){
 }
 async function askAI(prompt){
   if(S.ai.key){
-    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.ai.model||'gemini-2.5-flash')+':generateContent?key='+encodeURIComponent(S.ai.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.35,responseMimeType:'application/json'}})});
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.ai.model||'gemini-2.5-flash')+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.ai.key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.35,responseMimeType:'application/json'}})});
     const j=await res.json();if(!res.ok)throw new Error(j.error?.message||'Error de Gemini');
     return parseJ(j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'{}');
   }
@@ -1008,13 +1008,19 @@ $('#lReset').onclick=async()=>{const m=$('#lMail').value.trim();if(!m){lErr('Esc
 function keyModal(after){
   modal(`<h3>Activar la inteligencia artificial</h3>
    <p>Para buscar costos referenciales, generar recetas y redactar textos, la app usa <b>Google Gemini</b>. Necesita una clave gratuita (una sola vez):</p>
-   <ol class="small" style="line-height:1.7"><li>Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> e inicie sesión con su cuenta de Google.</li><li>Pulse <b>«Create API key»</b> (Crear clave de API) y cópiela. Empieza con <code>AIza…</code></li><li>Péguela aquí abajo y pulse Guardar.</li></ol>
-   <label for="kKey">Clave de API de Gemini</label><input id="kKey" type="password" autocomplete="off" placeholder="AIza..." value="${esc(S.ai.key)}">
+   <ol class="small" style="line-height:1.7"><li>Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> e inicie sesión con su cuenta de Google.</li><li>Pulse <b>«Create API key»</b> (Crear clave de API) y cópiela con el ícono de copiar (empieza con <code>AQ.</code> o con <code>AIza</code>).</li><li>Péguela aquí abajo y pulse Guardar.</li></ol>
+   <label for="kKey">Clave de API de Gemini</label><input id="kKey" type="text" autocomplete="off" spellcheck="false" placeholder="Pegue aquí la clave" value="${esc(S.ai.key)}">
    <label for="kModel" style="margin-top:10px">Modelo</label><input id="kModel" value="${esc(S.ai.model||'gemini-2.5-flash')}">
    <p class="small mut">La clave se guarda solo en este navegador y con su usuario, no en la base de datos. Si usa otro equipo, debe pegarla allí también.</p>
    <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x="close">Cancelar</button><button class="btn pri" id="kSave">Guardar clave</button></div>`);
   setTimeout(()=>$('#kKey').focus(),0);
-  $('#kSave').onclick=()=>{const k=$('#kKey').value.trim();if(!/^AIza[\w-]{20,}$/.test(k)){toast('La clave no parece válida: debe empezar con AIza');return}
+  $('#kSave').onclick=async e=>{const btn=e.currentTarget;let k=$('#kKey').value.replace(/^\s*GEMINI_API_KEY\s*[=:]\s*/i,'').replace(/["'\s]/g,'');
+    if(k.length<20){toast('Pegue la clave completa (el texto largo que entrega Google)');return}
+    btn.disabled=true;btn.textContent='Probando clave…';
+    try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{headers:{'x-goog-api-key':k}});
+      if(!r.ok){const j=await r.json().catch(()=>({}));const m=j.error?.message||('HTTP '+r.status);btn.disabled=false;btn.textContent='Guardar clave';
+        toast(/API key not valid|API_KEY_INVALID/i.test(m)?'Google indica que la clave no es válida. Cópiela de nuevo desde AI Studio.':'Google respondió: '+m);return}}
+    catch(err){toast('No se pudo comprobar la clave (sin conexión); se guarda igual')}
     S.ai.key=k;S.ai.model=$('#kModel').value.trim()||'gemini-2.5-flash';saveLocal();closeModal();toast('IA activada ✓');
     const v=document.querySelector('#tabs button.on')?.dataset.v;if(v)R[v]();after&&after()};
 }
