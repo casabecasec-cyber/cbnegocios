@@ -139,6 +139,8 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
   #printArea .sheet{box-shadow:none;margin:0;width:210mm;min-height:297mm}
 }
 #printArea{display:none}
+.themeBtn{min-width:40px;justify-content:center;font-size:16px}
+.b3{background:var(--mint);border:1px solid #6fcf97}.okt{color:#15803d}.kpis.k3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.btab.cmp td,.btab.cmp th{white-space:nowrap}.btab.cmp td:first-child{white-space:normal;min-width:220px}
 #saveBtn.dirty{background:var(--warn);border-color:var(--warn);color:#fff}
 .refc{min-width:150px}.refc small{display:block;font-size:12px;color:var(--mut);white-space:nowrap}.refc .warnc{color:var(--warn)}.refc .okc{color:#15803d}.refh{background:var(--mint);color:#0b0b0b!important;border-radius:6px 6px 0 0}
 .cgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
@@ -174,6 +176,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
 #sync.err{color:var(--warn);font-weight:600}
 .ro-note{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}
 </style>
+<script>try{const t=localStorage.getItem("gscn_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -182,7 +185,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
 </head>
 <body>
 <div id="login"><form id="lForm" autocomplete="on"><div class="brand"><div class="mark">GSC</div><div><b>Global Service Center Network</b><small>CasaBecas · acceso restringido</small></div></div>
-<h1>Iniciar sesión</h1><div><label for="lMail">Correo</label><input id="lMail" type="email" autocomplete="username" required></div><div><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+<div class="row" style="justify-content:space-between"><h1>Iniciar sesión</h1><button type="button" class="btn sm ghost themeBtn" title="Cambiar tema claro / oscuro" aria-label="Cambiar tema">🌙</button></div><div><label for="lMail">Correo</label><input id="lMail" type="email" autocomplete="username" required></div><div><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
 <div id="lErr"></div><button class="btn pri" id="lBtn" style="justify-content:center">Entrar</button><button type="button" class="btn ghost" id="lReset" style="justify-content:center">Olvidé mi contraseña</button></form></div>
 <header class="top">
   <div class="brand"><div class="mark">GSC</div><div><b id="brandName">Global Service Center Network</b><small>Cotizaciones · Proformas · Órdenes de compra</small></div></div>
@@ -195,7 +198,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
     <button data-v="catalog">Recetas</button>
     <button data-v="settings">Ajustes</button>
   </nav>
-  <div class="who"><button class="btn sm pri" id="saveBtn" title="Guardar ahora (Ctrl+S)">💾 Guardar</button><span id="sync">—</span><span id="whoName"></span><button class="btn sm ghost" id="logout">Salir</button></div>
+  <div class="who"><button class="btn sm ghost themeBtn" id="themeBtn" title="Cambiar tema claro / oscuro" aria-label="Cambiar tema">🌙</button><button class="btn sm pri" id="saveBtn" title="Guardar ahora (Ctrl+S)">💾 Guardar</button><span id="sync">—</span><span id="whoName"></span><button class="btn sm ghost" id="logout">Salir</button></div>
 </header>
 <main>
   <section class="view on" id="v-docs"></section>
@@ -810,14 +813,14 @@ function newContractForm(){
 }
 
 /* ---------- detalle ---------- */
-const CTABS=[['resumen','Resumen'],['presupuesto','Presupuesto y ejecución'],['imprev','Imprevistos'],['cobros','Cobros'],['docs','Documentos'],['notas','Notas'],['liq','Liquidación']];
+const CTABS=[['resumen','Resumen'],['presupuesto','Presupuesto y ejecución'],['comp','Presupuesto referencial'],['imprev','Imprevistos'],['cobros','Cobros'],['docs','Documentos'],['notas','Notas'],['liq','Liquidación']];
 function renderContract(){
   const c=C_(),k=cCalc(c),V=$('#v-contracts'),ro=canC()?'':'disabled';
   V.innerHTML=`<div class="head"><div><button class="btn sm ghost" data-cact="back">← Contratos</button><div class="row" style="margin-top:8px"><span class="pill">${esc(c.code)}</span><span class="pill st-${esc(c.status).replace(/\s/g,'')}">${esc(c.status)}</span>${c.sourceDoc?`<span class="mut small">desde ${esc(c.sourceDoc.num)}</span>`:''}</div><h2 style="margin-top:6px">${esc(c.name)}</h2><div class="mut small">${esc(c.client?.name||'Sin cliente')}${c.ext?' · Contrato/OC cliente N.º '+esc(c.ext):''}</div></div>
    <div class="row"><button class="btn pri" data-cact="savenow">💾 Guardar contrato</button><button class="btn" data-cact="liqprint">Imprimir liquidación</button><button class="btn pri" data-cact="liqpdf">PDF liquidación</button>${canC()?'<button class="btn del" data-cact="delc">Eliminar</button>':''}</div></div>
    <div class="kpis"><div class="kpi m"><span class="mut small">Ingreso (contrato + órdenes de cambio)</span><b>${mv('ingreso',k.ingreso)}</b></div><div class="kpi"><span class="mut small">Costo real a la fecha</span><b>${mv('costoReal',k.costoReal)}</b></div><div class="kpi"><span class="mut small">Utilidad proyectada</span><b>${mv('utilProy',k.utilProy,1)}</b><span class="mut small">${pct(k.mProy)} · presup. ${pct(k.mPres)}</span></div><div class="kpi"><span class="mut small">Saldo por cobrar</span><b>${mv('saldo',k.saldo)}</b></div></div>
    <nav class="subtabs scroll">${CTABS.map(([id,l])=>`<button data-ctab="${id}" class="${ctab===id?'on':''}">${l}${id==='imprev'&&c.imprev.length?` (${c.imprev.length})`:''}${id==='notas'&&c.notes.length?` (${c.notes.length})`:''}${id==='docs'&&c.files.length?` (${c.files.length})`:''}</button>`).join('')}</nav>
-   <div id="ctBody">${({resumen:cResumen,presupuesto:cBudget,imprev:cImprev,cobros:cCobros,docs:cDocs,notas:cNotes,liq:cLiq})[ctab](c,k,ro)}</div>`;
+   <div id="ctBody">${({resumen:cResumen,presupuesto:cBudget,comp:cComp,imprev:cImprev,cobros:cCobros,docs:cDocs,notas:cNotes,liq:cLiq})[ctab](c,k,ro)}</div>`;
   if(!canC())V.querySelectorAll('#ctBody input,#ctBody select,#ctBody textarea').forEach(x=>x.disabled=true);
   V.querySelectorAll('textarea.grow').forEach(fit);
 }
@@ -899,6 +902,42 @@ function cNotes(c){
    <div><label class="chk" style="margin-top:26px"><input type="checkbox" id="nFut" checked> Considerar en futuros contratos</label></div></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn pri" data-cact="addnote" ${canC()?'':'disabled'}>Agregar nota</button></div></div>
   <div style="margin-top:12px">${c.notes.length?c.notes.slice().reverse().map(n=>{const i=c.notes.indexOf(n);return `<div class="note"><div class="row" style="justify-content:space-between"><div class="row"><span class="pill">${esc(n.type)}</span>${n.future?'<span class="pill COT">Para futuros contratos</span>':''}<span class="mut small">${esc(n.date)} · ${esc(n.by||'')}</span></div>${canC()?`<div class="row"><label class="chk small"><input type="checkbox" data-k="notes.${i}.future" ${n.future?'checked':''}> Futuros</label><button class="btn sm del" data-cact="delarr" data-p="notes" data-j="${i}" aria-label="Eliminar">✕</button></div>`:''}</div><div style="white-space:pre-wrap;margin-top:6px">${esc(n.text)}</div></div>`}).join(''):'<div class="empty">Sin notas de seguimiento.</div>'}</div>`;
 }
+function refCalc(c){
+  const k=cCalc(c),rows=c.lines.map((l,i)=>{const x=k.L[i],has=!!(l.ref&&num(l.ref.unit)),ref=has?r2(num(l.ref.unit)*num(l.qty)):null;return {l,i,cat:RUBROS.includes(l.cat)?l.cat:'Otros',bud:x.bud,ref,refOr:has?ref:x.bud,exe:x.exe,proj:l.closed?x.exe:x.proj,has}});
+  const cats={};RUBROS.forEach(r=>cats[r]={bud:0,ref:0,refOr:0,exe:0,proj:0,n:0,nr:0});
+  rows.forEach(o=>{const t=cats[o.cat];t.bud=r2(t.bud+o.bud);t.refOr=r2(t.refOr+o.refOr);t.ref=r2(t.ref+(o.ref||0));t.exe=r2(t.exe+o.exe);t.proj=r2(t.proj+o.proj);t.n++;if(o.has)t.nr++});
+  const sum=f=>r2(rows.reduce((a,o)=>a+(o[f]||0),0)),nr=rows.filter(o=>o.has).length;
+  const T={bud:sum('bud'),ref:sum('ref'),refOr:sum('refOr'),exe:sum('exe'),proj:sum('proj')};
+  const ing=k.ingreso,imp=k.impTot,u=x=>r2(ing-x-imp),m=x=>ing?(ing-x-imp)/ing:0;
+  return {k,rows,cats,T,nr,n:rows.length,ing,imp,util:{bud:u(T.bud),ref:u(T.refOr),real:u(T.proj)},marg:{bud:m(T.bud),ref:m(T.refOr),real:m(T.proj)}};
+}
+const dpct=(a,b)=>b?((a-b)/b):0;
+const dcell=(a,b,inv)=>{if(a==null||b==null||!b)return '<td class="n mut">—</td>';const d=dpct(a,b),bad=inv?d<0:d>0;return `<td class="n ${Math.abs(d)<.05?'':bad?'neg':'okt'}">${d>=0?'+':''}${pct(d)}</td>`};
+function cComp(c){
+  const Z=refCalc(c),{T,cats,rows}=Z,mx=Math.max(1,...RUBROS.map(r=>Math.max(cats[r].bud,cats[r].refOr,cats[r].proj)));
+  const used=RUBROS.filter(r=>cats[r].n);
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="mut small" style="margin:0;max-width:75ch"><b>Presupuesto referencial</b> = cantidades de su presupuesto × costos unitarios que encontró la IA en el mercado. Para los rubros sin costo referencial se usa su presupuesto, para que los totales sean comparables. <b>Real</b> = facturas registradas; en rubros abiertos, la proyección al cierre.</p>
+   ${canC()?`<div class="row"><button class="btn mint" data-cact="refmiss">🔎 Buscar faltantes (${Z.n-Z.nr})</button><button class="btn ghost" data-cact="refall">↻ Actualizar todos</button></div>`:''}</div>
+   <div class="kpis k3"><div class="kpi"><span class="mut small">Presupuesto propio</span><b>${money(T.bud)}</b><span class="mut small">Utilidad esperada ${money(Z.util.bud)} · ${pct(Z.marg.bud)}</span></div>
+    <div class="kpi m"><span class="mut small">Presupuesto referencial (IA)</span><b>${money(T.refOr)}</b><span class="mut small">${Z.nr} de ${Z.n} rubros con referencia · utilidad ${money(Z.util.ref)} · ${pct(Z.marg.ref)}</span></div>
+    <div class="kpi"><span class="mut small">Real / proyectado al cierre</span><b>${money(T.proj)}</b><span class="mut small">Ejecutado ${money(T.exe)} · utilidad ${money(Z.util.real)} · ${pct(Z.marg.real)}</span></div></div>
+   <div class="card" style="margin-bottom:12px"><h3 class="h3">Lectura rápida</h3><ul class="small" style="margin:0;padding-left:18px;line-height:1.7">
+    <li>Su presupuesto está <b>${pct(Math.abs(dpct(T.bud,T.refOr)))} ${T.bud>=T.refOr?'por encima':'por debajo'}</b> del referencial de mercado (${money(Math.abs(r2(T.bud-T.refOr)))}).${T.bud<T.refOr?' <span class="neg">Riesgo: podría quedarse corto si los precios reales se parecen al mercado.</span>':''}</li>
+    <li>Lo real/proyectado va <b>${pct(Math.abs(dpct(T.proj,T.refOr)))} ${T.proj>=T.refOr?'por encima':'por debajo'}</b> del referencial y <b>${pct(Math.abs(dpct(T.proj,T.bud)))} ${T.proj>=T.bud?'por encima':'por debajo'}</b> de su presupuesto.</li>
+    ${Z.imp?`<li>Además hay imprevistos por ${money(Z.imp)}, incluidos en las utilidades.</li>`:''}
+    ${Z.n-Z.nr?`<li class="mut">${Z.n-Z.nr} rubros aún sin costo referencial: use «Buscar faltantes».</li>`:''}</ul></div>
+   <div class="catbars c3">${used.map(r=>{const t=cats[r];return `<div class="cb"><span>${r}</span><div><i class="b1" style="width:${t.bud/mx*100}%"></i><i class="b3" style="width:${t.refOr/mx*100}%"></i><i class="b2" style="width:${t.proj/mx*100}%"></i></div><small>${money(t.bud)} · ${money(t.refOr)} · ${money(t.proj)}</small></div>`}).join('')}<div class="mut small"><i class="lg b1"></i> Propio <i class="lg b3"></i> Referencial IA <i class="lg b2"></i> Real/proyectado</div></div>
+   <h3 class="h3">Por categoría</h3><div class="scroll"><table class="btab cmp"><thead><tr><th>Categoría</th><th class="n">Propio</th><th class="n">Referencial IA</th><th class="n">Propio vs ref.</th><th class="n">Real/proyectado</th><th class="n">Real vs ref.</th><th class="n">Real vs propio</th></tr></thead><tbody>
+    ${used.map(r=>{const t=cats[r];return `<tr><td>${r} <span class="mut small">(${t.nr}/${t.n})</span></td><td class="n">${money(t.bud)}</td><td class="n"><b>${money(t.refOr)}</b></td>${dcell(t.bud,t.refOr,1)}<td class="n">${money(t.proj)}</td>${dcell(t.proj,t.refOr)}${dcell(t.proj,t.bud)}</tr>`}).join('')}
+   </tbody><tfoot><tr><td><b>Total costos</b></td><td class="n"><b>${money(T.bud)}</b></td><td class="n"><b>${money(T.refOr)}</b></td>${dcell(T.bud,T.refOr,1)}<td class="n"><b>${money(T.proj)}</b></td>${dcell(T.proj,T.refOr)}${dcell(T.proj,T.bud)}</tr>
+    <tr><td>Utilidad del contrato</td><td class="n">${money(Z.util.bud)}</td><td class="n">${money(Z.util.ref)}</td><td></td><td class="n">${money(Z.util.real)}</td><td></td><td></td></tr>
+    <tr><td>Margen</td><td class="n">${pct(Z.marg.bud)}</td><td class="n">${pct(Z.marg.ref)}</td><td></td><td class="n">${pct(Z.marg.real)}</td><td></td><td></td></tr></tfoot></table></div>
+   <h3 class="h3" style="margin-top:16px">Por rubro</h3><div class="scroll"><table class="btab cmp"><thead><tr><th>Rubro</th><th class="n">Cant.</th><th class="n">P.U. propio</th><th class="n">P.U. referencial</th><th class="n">Total propio</th><th class="n">Total referencial</th><th class="n">Real/proy.</th><th class="n">Real vs ref.</th><th></th></tr></thead><tbody>
+    ${rows.map(o=>`<tr><td><span class="mut small">${esc(o.cat)}</span><br>${esc(o.l.desc.split('\n')[0])}${o.l.closed?' <span class="pill">cerrado</span>':''}</td><td class="n">${num(o.l.qty).toLocaleString('es-EC')} ${esc(o.l.unit)}</td><td class="n">${money(num(o.l.unit_price))}</td>
+      <td class="n">${o.has?`<b>${money(num(o.l.ref.unit))}</b>`:'<span class="mut">sin ref.</span>'}</td><td class="n">${money(o.bud)}</td><td class="n">${o.has?money(o.ref):'<span class="mut">'+money(o.bud)+'</span>'}</td><td class="n">${money(o.proj)}</td>${o.has?dcell(o.proj,o.ref):'<td class="n mut">—</td>'}
+      <td>${o.has?`<button class="btn sm ghost" data-cact="refsrc" data-i="${o.i}">Fuentes</button>`:(canC()?`<button class="btn sm ghost" data-cact="ref1" data-i="${o.i}">🔎</button>`:'')}</td></tr>`).join('')}
+   </tbody></table></div>`;
+}
 function cLiq(c,k){
   return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><div style="flex:1 1 420px"><label>Conclusión ejecutiva (aparece en la liquidación)</label><textarea class="grow" data-k="summary" rows="3" placeholder="Resumen del resultado del contrato, causas de desviaciones y recomendaciones.">${esc(c.summary)}</textarea></div>
    ${canC()?`<button class="btn ghost" data-cact="aisum" >Redactar con IA</button>`:''}</div>
@@ -928,6 +967,12 @@ function liqHTML(c){
    <tr class="tt"><td>COSTO TOTAL</td>${var_(k.bud,c.status==='Liquidado'?k.costoReal:k.costoProy)}</tr>
    <tr class="tt g"><td>UTILIDAD DEL CONTRATO</td><td class="n">${money(k.utilPres)}</td><td class="n">${money(c.status==='Liquidado'?k.utilReal:k.utilProy)}</td><td class="n">${money(r2((c.status==='Liquidado'?k.utilReal:k.utilProy)-k.utilPres))}</td><td class="n">${pct(c.status==='Liquidado'?k.mReal:k.mProy)}</td></tr>
   </tbody></table>
+  ${(()=>{const Z=refCalc(c);if(!Z.nr)return '';const used=RUBROS.filter(r=>Z.cats[r].n);const tdp=(a,b)=>`<td class="n">${b?((a>=b?'+':'')+pct((a-b)/b)):'—'}</td>`;
+    return `<div class="s-sec">Comparativo: presupuesto propio · referencial de mercado (IA) · real</div><table class="s-it lq"><thead><tr><th>Categoría</th><th class="n">Propio</th><th class="n">Referencial</th><th class="n">Real/proy.</th><th class="n">Propio vs ref.</th><th class="n">Real vs ref.</th></tr></thead><tbody>
+    ${used.map(r=>{const t=Z.cats[r];return `<tr><td>${r}</td><td class="n">${money(t.bud)}</td><td class="n">${money(t.refOr)}</td><td class="n">${money(t.proj)}</td>${tdp(t.bud,t.refOr)}${tdp(t.proj,t.refOr)}</tr>`}).join('')}
+    <tr class="tt"><td>TOTAL COSTOS</td><td class="n">${money(Z.T.bud)}</td><td class="n">${money(Z.T.refOr)}</td><td class="n">${money(Z.T.proj)}</td>${tdp(Z.T.bud,Z.T.refOr)}${tdp(Z.T.proj,Z.T.refOr)}</tr>
+    <tr><td>Margen del contrato</td><td class="n">${pct(Z.marg.bud)}</td><td class="n">${pct(Z.marg.ref)}</td><td class="n">${pct(Z.marg.real)}</td><td></td><td></td></tr></tbody></table>
+    <div class="s-ex" style="text-align:left">Referencial: ${Z.nr} de ${Z.n} rubros con costo de mercado consultado con IA (los demás toman el presupuesto propio). Valores orientativos sin IVA.</div>`})()}
   <div class="s-sec">2. Ejecución por rubro</div>
   <table class="s-it lq"><thead><tr><th>Rubro</th><th class="n">Presupuesto</th><th class="n">Comprometido</th><th class="n">Ejecutado</th><th class="n">Saldo</th><th class="n">Docs.</th></tr></thead><tbody>
    ${c.lines.map((l,i)=>{const x=k.L[i];return `<tr><td>${esc(l.cat)} · ${esc(l.desc.split('\n')[0])}${l.closed?' <small>(cerrado)</small>':''}</td><td class="n">${money(x.bud)}</td><td class="n">${money(x.com)}</td><td class="n">${money(x.exe)}</td><td class="n" style="color:${r2(x.bud-x.exe)<0?'#b42318':'#111'}">${money(r2(x.bud-x.exe))}</td><td class="n">${l.exec.length}</td></tr>`}).join('')||'<tr><td colspan="6">Sin rubros</td></tr>'}
@@ -981,9 +1026,9 @@ CV.addEventListener('click',async e=>{
      <p class="small mut">Los costos referenciales son orientativos; confirme siempre con cotizaciones formales de proveedores.</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-x="close">Cerrar</button></div>`);return}
   if(!canC()){toast('Solo lectura');return}
   if(a==='useref'){const l=c.lines[b.dataset.i];l.unit_price=num(l.ref.unit);toast('Precio presupuestado actualizado al referencial')}
-  if(a==='ref1'||a==='refall'){const idx=a==='ref1'?[+b.dataset.i]:c.lines.map((_,i)=>i).filter(i=>c.lines[i].desc.trim());
+  if(a==='ref1'||a==='refall'||a==='refmiss'){const idx=a==='ref1'?[+b.dataset.i]:c.lines.map((_,i)=>i).filter(i=>c.lines[i].desc.trim()&&(a==='refall'||!(c.lines[i].ref&&num(c.lines[i].ref.unit))));
     if(!idx.length){toast('No hay rubros con descripción');return}
-    busy(b,true);let ok=0;try{for(let s0=0;s0<idx.length;s0+=8){if(a==='refall')b.innerHTML=`<span class="spin"></span> ${Math.min(s0+8,idx.length)}/${idx.length}…`;ok+=await fetchRefs(c,idx.slice(s0,s0+8));save()}
+    busy(b,true);let ok=0;try{for(let s0=0;s0<idx.length;s0+=8){if(a!=='ref1')b.innerHTML=`<span class="spin"></span> ${Math.min(s0+8,idx.length)}/${idx.length}…`;ok+=await fetchRefs(c,idx.slice(s0,s0+8));save()}
       toast(ok?`Costos referenciales: ${ok} de ${idx.length} rubros`:'La IA no devolvió precios; intente de nuevo')}catch(err){toast(err.message||'Error de IA')}busy(b,false)}
   if(a==='addline'){c.lines.push({id:uid(),cat:'Material',group:'',desc:'',unit:'u',qty:1,unit_price:0,closed:false,exec:[]})}
   if(a==='delline'){const l=c.lines[b.dataset.i];return ask(`¿Eliminar el rubro «${l.desc.split('\n')[0]||'sin nombre'}» y sus ${l.exec.length} documentos?`,()=>{l.exec.forEach(x=>delFile(x.fileId));c.lines.splice(b.dataset.i,1);save();renderContract()})}
@@ -1038,9 +1083,13 @@ function keyModal(after){
     S.ai.key=k;S.ai.model=$('#kModel').value.trim()||DEF_MODEL;saveLocal();closeModal();toast('IA activada ✓');
     const v=document.querySelector('#tabs button.on')?.dataset.v;if(v)R[v]();after&&after()};
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act=aiPrice],[data-act=aiRec],[data-act=aiScope],[data-cact=aibudget],[data-cact=aisum],[data-cact=ref1],[data-cact=refall]');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act=aiPrice],[data-act=aiRec],[data-act=aiScope],[data-cact=aibudget],[data-cact=aisum],[data-cact=ref1],[data-cact=refall],[data-cact=refmiss]');
   if(b&&!aiReady()){e.preventDefault();e.stopPropagation();keyModal()}},true);
 $('#logout').onclick=async()=>{if(save._t)await saveNow();auth.signOut()};
+const curTheme=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const paintTheme=()=>document.querySelectorAll('.themeBtn').forEach(b=>{const d=curTheme()==='dark';b.textContent=d?'☀️':'🌙';b.title=d?'Cambiar a tema claro':'Cambiar a tema oscuro'});
+document.addEventListener('click',e=>{if(!e.target.closest('.themeBtn'))return;const n=curTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('gscn_theme',n)}catch(err){}paintTheme();toast(n==='dark'?'Tema oscuro':'Tema claro')});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paintTheme);paintTheme();
 $('#saveBtn').onclick=e=>saveNow(e.currentTarget);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&UID){e.preventDefault();document.activeElement?.blur?.();setTimeout(()=>saveNow($('#saveBtn')),0)}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&save._t){clearTimeout(save._t);sync()}});
