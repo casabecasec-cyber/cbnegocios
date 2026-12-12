@@ -139,6 +139,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
   #printArea .sheet{box-shadow:none;margin:0;width:210mm;min-height:297mm}
 }
 #printArea{display:none}
+.liq .lq-k.k5{grid-template-columns:repeat(5,1fr)}.liq .lq-k .iak{background:#e8fbef}.s-it.lq td.ia{background:#f1fcf5}
 .themeBtn{min-width:40px;justify-content:center;font-size:16px}
 .b3{background:var(--mint);border:1px solid #6fcf97}.okt{color:#15803d}.kpis.k3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.btab.cmp td,.btab.cmp th{white-space:nowrap}.btab.cmp td:first-child{white-space:normal;min-width:220px}
 #saveBtn.dirty{background:var(--warn);border-color:var(--warn);color:#fff}
@@ -949,34 +950,36 @@ function liqHTML(c){
   const C=S.company,k=cCalc(c),p=c.client||{},var_=(a,b)=>`<td class="n">${money(a)}</td><td class="n">${money(b)}</td><td class="n" style="color:${r2(a-b)<0?'#b42318':'#111'}">${money(r2(a-b))}</td><td class="n">${a?pct((a-b)/a):'—'}</td>`;
   const cats=RUBROS.filter(r=>k.byCat[r].bud||k.byCat[r].exe);
   const fut=c.notes.filter(n=>n.future);
+  const Z=refCalc(c),hasIA=Z.nr>0,ia=v=>hasIA?`<td class="n ia">${money(v)}</td>`:'',iaH=hasIA?'<th class="n">Estimado IA</th>':'';
+  const v3=(a,e,b)=>`<td class="n">${money(a)}</td>${ia(e)}<td class="n">${money(b)}</td><td class="n" style="color:${r2(a-b)<0?'#b42318':'#111'}">${money(r2(a-b))}</td><td class="n">${a?pct((a-b)/a):'—'}</td>`;
   const st=c.status==='Liquidado'?'LIQUIDACIÓN FINAL':'INFORME DE LIQUIDACIÓN PARCIAL';
   return `<div class="sheet liq" style="--ac:${esc(C.accent||'#0b0b0b')}">
   <div class="s-top"><div class="s-co">${C.logo?`<img src="${esc(C.logo)}" alt="">`:''}<div><h1>${esc(C.name)}</h1><div>${C.ruc?`RUC ${esc(C.ruc)} · `:''}${esc(C.address)}</div></div></div>
    <div class="s-doc"><span class="t">${st}</span><table><tr><td>Contrato</td><td><b>${esc(c.code)}</b></td></tr>${c.ext?`<tr><td>Ref. cliente</td><td>${esc(c.ext)}</td></tr>`:''}<tr><td>Fecha de corte</td><td>${fdate(today())}</td></tr></table></div></div>
   <div class="s-two"><div class="s-box"><h3>Contrato</h3><b>${esc(c.name)}</b><br>Cliente: ${esc(p.name||'—')}${p.ruc?` · RUC ${esc(p.ruc)}`:''}<br>Plazo: ${fdate(c.start)} al ${fdate(c.end)}${c.admin?`<br>Administrador: ${esc(c.admin)}`:''}${c.fiscal?` · Fiscalizador: ${esc(c.fiscal)}`:''}</div>
    <div class="s-box"><h3>Estado</h3><b>${esc(c.status)}</b><br>Avance físico: ${num(c.progress)}% · Avance financiero: ${pct(k.avFin)}${c.sourceDoc?`<br>Oferta base: ${esc(c.sourceDoc.num)}`:''}</div></div>
-  <div class="lq-k"><div><span>Ingreso total</span><b>${money(k.ingreso)}</b></div><div><span>Costo real</span><b>${money(k.costoReal)}</b></div><div><span>Utilidad ${c.status==='Liquidado'?'real':'proyectada'}</span><b>${money(c.status==='Liquidado'?k.utilReal:k.utilProy)}</b><small>margen ${pct(c.status==='Liquidado'?k.mReal:k.mProy)} · presupuestado ${pct(k.mPres)}</small></div><div><span>Saldo por cobrar</span><b>${money(k.saldo)}</b></div></div>
+  <div class="lq-k ${hasIA?'k5':''}"><div><span>Ingreso total</span><b>${money(k.ingreso)}</b></div>${hasIA?`<div class="iak"><span>Presupuesto estimado IA</span><b>${money(Z.T.refOr)}</b><small>margen ${pct(Z.marg.ref)} · propio ${money(Z.T.bud)}</small></div>`:''}<div><span>Costo real</span><b>${money(k.costoReal)}</b></div><div><span>Utilidad ${c.status==='Liquidado'?'real':'proyectada'}</span><b>${money(c.status==='Liquidado'?k.utilReal:k.utilProy)}</b><small>margen ${pct(c.status==='Liquidado'?k.mReal:k.mProy)} · presupuestado ${pct(k.mPres)}</small></div><div><span>Saldo por cobrar</span><b>${money(k.saldo)}</b></div></div>
   ${c.summary?`<div class="s-sec">Resumen ejecutivo</div><div class="s-scope">${esc(c.summary)}</div>`:''}
   <div class="s-sec">1. Estado de resultados del contrato (sin IVA)</div>
-  <table class="s-it lq"><thead><tr><th>Concepto</th><th class="n">Presupuesto</th><th class="n">Real / proyectado</th><th class="n">Variación</th><th class="n">%</th></tr></thead><tbody>
-   <tr><td>Valor contractual</td><td class="n">${money(num(c.amount))}</td><td class="n">${money(num(c.amount))}</td><td class="n">—</td><td class="n"></td></tr>
-   <tr><td>Órdenes de cambio aprobadas</td><td class="n">${money(0)}</td><td class="n">${money(k.ocAprob)}</td><td class="n">${money(k.ocAprob)}</td><td class="n"></td></tr>
-   <tr class="tt"><td>INGRESO TOTAL</td><td class="n">${money(num(c.amount))}</td><td class="n">${money(k.ingreso)}</td><td class="n">${money(r2(k.ingreso-num(c.amount)))}</td><td class="n"></td></tr>
-   ${cats.map(r=>`<tr><td>Costo · ${r}</td>${var_(k.byCat[r].bud,c.status==='Liquidado'?k.byCat[r].exe:k.byCat[r].proj)}</tr>`).join('')}
-   <tr><td>Imprevistos</td>${var_(0,k.impTot)}</tr>
-   <tr class="tt"><td>COSTO TOTAL</td>${var_(k.bud,c.status==='Liquidado'?k.costoReal:k.costoProy)}</tr>
-   <tr class="tt g"><td>UTILIDAD DEL CONTRATO</td><td class="n">${money(k.utilPres)}</td><td class="n">${money(c.status==='Liquidado'?k.utilReal:k.utilProy)}</td><td class="n">${money(r2((c.status==='Liquidado'?k.utilReal:k.utilProy)-k.utilPres))}</td><td class="n">${pct(c.status==='Liquidado'?k.mReal:k.mProy)}</td></tr>
+  <table class="s-it lq"><thead><tr><th>Concepto</th><th class="n">Presupuesto</th>${iaH}<th class="n">Real / proyectado</th><th class="n">Variación</th><th class="n">%</th></tr></thead><tbody>
+   <tr><td>Valor contractual</td><td class="n">${money(num(c.amount))}</td>${ia(num(c.amount))}<td class="n">${money(num(c.amount))}</td><td class="n">—</td><td class="n"></td></tr>
+   <tr><td>Órdenes de cambio aprobadas</td><td class="n">${money(0)}</td>${ia(0)}<td class="n">${money(k.ocAprob)}</td><td class="n">${money(k.ocAprob)}</td><td class="n"></td></tr>
+   <tr class="tt"><td>INGRESO TOTAL</td><td class="n">${money(num(c.amount))}</td>${ia(num(c.amount))}<td class="n">${money(k.ingreso)}</td><td class="n">${money(r2(k.ingreso-num(c.amount)))}</td><td class="n"></td></tr>
+   ${cats.map(r=>`<tr><td>Costo · ${r}</td>${v3(k.byCat[r].bud,Z.cats[r].refOr,c.status==='Liquidado'?k.byCat[r].exe:k.byCat[r].proj)}</tr>`).join('')}
+   <tr><td>Imprevistos</td>${v3(0,0,k.impTot)}</tr>
+   <tr class="tt"><td>COSTO TOTAL</td>${v3(k.bud,Z.T.refOr,c.status==='Liquidado'?k.costoReal:k.costoProy)}</tr>
+   <tr class="tt g"><td>UTILIDAD DEL CONTRATO</td><td class="n">${money(k.utilPres)}</td>${hasIA?`<td class="n">${money(r2(num(c.amount)-Z.T.refOr))}</td>`:''}<td class="n">${money(c.status==='Liquidado'?k.utilReal:k.utilProy)}</td><td class="n">${money(r2((c.status==='Liquidado'?k.utilReal:k.utilProy)-k.utilPres))}</td><td class="n">${pct(c.status==='Liquidado'?k.mReal:k.mProy)}</td></tr>
   </tbody></table>
-  ${(()=>{const Z=refCalc(c);if(!Z.nr)return '';const used=RUBROS.filter(r=>Z.cats[r].n);const tdp=(a,b)=>`<td class="n">${b?((a>=b?'+':'')+pct((a-b)/b)):'—'}</td>`;
-    return `<div class="s-sec">Comparativo: presupuesto propio · referencial de mercado (IA) · real</div><table class="s-it lq"><thead><tr><th>Categoría</th><th class="n">Propio</th><th class="n">Referencial</th><th class="n">Real/proy.</th><th class="n">Propio vs ref.</th><th class="n">Real vs ref.</th></tr></thead><tbody>
+  ${(()=>{if(!Z.nr)return '';const used=RUBROS.filter(r=>Z.cats[r].n);const tdp=(a,b)=>`<td class="n">${b?((a>=b?'+':'')+pct((a-b)/b)):'—'}</td>`;
+    return `<div class="s-sec">Comparativo: presupuesto propio · presupuesto estimado IA (mercado) · real</div><table class="s-it lq"><thead><tr><th>Categoría</th><th class="n">Propio</th><th class="n">Estimado IA</th><th class="n">Real/proy.</th><th class="n">Propio vs IA</th><th class="n">Real vs IA</th></tr></thead><tbody>
     ${used.map(r=>{const t=Z.cats[r];return `<tr><td>${r}</td><td class="n">${money(t.bud)}</td><td class="n">${money(t.refOr)}</td><td class="n">${money(t.proj)}</td>${tdp(t.bud,t.refOr)}${tdp(t.proj,t.refOr)}</tr>`}).join('')}
     <tr class="tt"><td>TOTAL COSTOS</td><td class="n">${money(Z.T.bud)}</td><td class="n">${money(Z.T.refOr)}</td><td class="n">${money(Z.T.proj)}</td>${tdp(Z.T.bud,Z.T.refOr)}${tdp(Z.T.proj,Z.T.refOr)}</tr>
     <tr><td>Margen del contrato</td><td class="n">${pct(Z.marg.bud)}</td><td class="n">${pct(Z.marg.ref)}</td><td class="n">${pct(Z.marg.real)}</td><td></td><td></td></tr></tbody></table>
     <div class="s-ex" style="text-align:left">Referencial: ${Z.nr} de ${Z.n} rubros con costo de mercado consultado con IA (los demás toman el presupuesto propio). Valores orientativos sin IVA.</div>`})()}
   <div class="s-sec">2. Ejecución por rubro</div>
-  <table class="s-it lq"><thead><tr><th>Rubro</th><th class="n">Presupuesto</th><th class="n">Comprometido</th><th class="n">Ejecutado</th><th class="n">Saldo</th><th class="n">Docs.</th></tr></thead><tbody>
-   ${c.lines.map((l,i)=>{const x=k.L[i];return `<tr><td>${esc(l.cat)} · ${esc(l.desc.split('\n')[0])}${l.closed?' <small>(cerrado)</small>':''}</td><td class="n">${money(x.bud)}</td><td class="n">${money(x.com)}</td><td class="n">${money(x.exe)}</td><td class="n" style="color:${r2(x.bud-x.exe)<0?'#b42318':'#111'}">${money(r2(x.bud-x.exe))}</td><td class="n">${l.exec.length}</td></tr>`}).join('')||'<tr><td colspan="6">Sin rubros</td></tr>'}
-   <tr class="tt"><td>TOTAL</td><td class="n">${money(k.bud)}</td><td class="n">${money(k.com)}</td><td class="n">${money(k.exe)}</td><td class="n">${money(r2(k.bud-k.exe))}</td><td></td></tr></tbody></table>
+  <table class="s-it lq"><thead><tr><th>Rubro</th><th class="n">Presupuesto</th>${iaH}<th class="n">Comprometido</th><th class="n">Ejecutado</th><th class="n">Saldo</th><th class="n">Docs.</th></tr></thead><tbody>
+   ${c.lines.map((l,i)=>{const x=k.L[i];return `<tr><td>${esc(l.cat)} · ${esc(l.desc.split('\n')[0])}${l.closed?' <small>(cerrado)</small>':''}</td><td class="n">${money(x.bud)}</td>${hasIA?`<td class="n ia">${l.ref&&num(l.ref.unit)?money(r2(num(l.ref.unit)*num(l.qty))):'—'}</td>`:''}<td class="n">${money(x.com)}</td><td class="n">${money(x.exe)}</td><td class="n" style="color:${r2(x.bud-x.exe)<0?'#b42318':'#111'}">${money(r2(x.bud-x.exe))}</td><td class="n">${l.exec.length}</td></tr>`}).join('')||'<tr><td colspan="6">Sin rubros</td></tr>'}
+   <tr class="tt"><td>TOTAL</td><td class="n">${money(k.bud)}</td>${ia(Z.T.ref)}<td class="n">${money(k.com)}</td><td class="n">${money(k.exe)}</td><td class="n">${money(r2(k.bud-k.exe))}</td><td></td></tr></tbody></table>
   ${c.imprev.length?`<div class="s-sec">3. Imprevistos</div><table class="s-it lq"><thead><tr><th>Fecha</th><th>Descripción</th><th>Asume</th><th class="n">Costo</th><th class="n">Facturable</th></tr></thead><tbody>${c.imprev.map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(m.desc)}</td><td>${esc(m.resp||'Empresa')}${m.resp==='Cliente'?(m.approved?' (aprobado)':' (pendiente)'):''}</td><td class="n">${money(num(m.cost))}</td><td class="n">${m.resp==='Cliente'?money(num(m.bill||m.cost)):'—'}</td></tr>`).join('')}</tbody></table>`:''}
   <div class="s-sec">${c.imprev.length?4:3}. Cobros y obligaciones</div>
   <table class="s-it lq"><tbody><tr><td>Ingreso total</td><td class="n">${money(k.ingreso)}</td></tr>${c.cobros.map(x=>`<tr><td>(−) ${esc(x.concept)} ${esc(x.docNo||'')} · ${esc(x.date)}</td><td class="n">${money(num(x.amount))}</td></tr>`).join('')}<tr class="tt"><td>SALDO POR COBRAR (sin IVA)</td><td class="n">${money(k.saldo)}</td></tr><tr><td>Obligaciones pendientes con proveedores (facturas e imprevistos no pagados, con IVA)</td><td class="n">${money(k.pay)}</td></tr></tbody></table>
