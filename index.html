@@ -246,7 +246,7 @@ function seed(){
         L('Equipo','Andamios y plataforma de trabajo','día',8,30),L('Material','EPP y arneses para trabajo en altura','global',1,250),L('Otros','Señalización y aislamiento del área','global',1,120),L('Transporte','Movilización de personal y equipos','viaje',10,25),L('Mano de obra','Recargo por trabajo nocturno','h',60,3),L('Otros','Póliza de responsabilidad civil (prorrata)','global',1,150)]}
     ],sample:true};
   return {company:{name:'Global Service Center Network',ruc:'',address:'Quito, Ecuador',phone:'',email:'',web:'',logo:'',accent:'#0b0b0b',iva:15,signer:'',signerRole:'Gerente General'},
-    clients:[metro],providers:[],catalog:[],contracts:[],docs:[fixDoc(doc)],seq:{COT:1,PRO:0,OC:0},ai:{key:'',model:'gemini-2.5-flash'},cur:doc.id};
+    clients:[metro],providers:[],catalog:[],contracts:[],docs:[fixDoc(doc)],seq:{COT:1,PRO:0,OC:0},ai:{key:'',model:'gemini-3.5-flash-lite'},cur:doc.id};
 }
 /* ---------- Firebase CasaBecas ---------- */
 firebase.initializeApp({apiKey:"AIzaSyDnciWUp7T2grbtOVp7gvdlBUA8i2LiplI",authDomain:"casabecas-8afea.firebaseapp.com",databaseURL:"https://casabecas-8afea-default-rtdb.firebaseio.com",projectId:"casabecas-8afea",storageBucket:"casabecas-8afea.firebasestorage.app",messagingSenderId:"557254185529",appId:"1:557254185529:web:5f005fb866ba180fd473e8"});
@@ -261,7 +261,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LOCALK()))||{}}c
 const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v):[];
 function fixLine(l){l.ai=l.ai?arr(l.ai):null;l.subs=arr(l.subs).map(u=>{u.ai=u.ai?arr(u.ai):null;return u});return l}
 function fixDoc(d){d.items=arr(d.items).map(r=>{r.lines=arr(r.lines).map(fixLine);migrateRec(r);return r});d.cond=Object.assign({pago:'',plazo:'',garantia:'',lugar:'',obs:''},d.cond||{});d.party=d.party||null;d.discount=d.discount||0;return d}
-function normalize(v){const loc=loadLocal(),def=seed().company;return {company:Object.assign(def,v.company||{}),seq:v.seq||{},clients:arr(v.clients),providers:arr(v.providers),catalog:arr(v.catalog).map(c=>{c.lines=arr(c.lines).map(fixLine);return c}),docs:arr(v.docs).map(fixDoc),contracts:arr(v.contracts).map(fixContract),ai:Object.assign({key:'',model:'gemini-2.5-flash'},loc.ai||{}),cur:loc.cur||''}}
+function normalize(v){const loc=loadLocal(),def=seed().company;return {company:Object.assign(def,v.company||{}),seq:v.seq||{},clients:arr(v.clients),providers:arr(v.providers),catalog:arr(v.catalog).map(c=>{c.lines=arr(c.lines).map(fixLine);return c}),docs:arr(v.docs).map(fixDoc),contracts:arr(v.contracts).map(fixContract),ai:(x=>{if(!x.model||x.model==='gemini-2.5-flash')x.model='gemini-3.5-flash-lite';return x})(Object.assign({key:'',model:'gemini-2.5-flash'},loc.ai||{})),cur:loc.cur||''}}
 function flat(){const o={company:S.company};['clients','providers','catalog','docs','contracts'].forEach(k=>S[k].forEach(x=>o[k+'/'+x.id]=x));return o}
 function setSync(t,err){const e=$('#sync');e.textContent=t;e.classList.toggle('err',!!err)}
 function save(){saveLocal();clearTimeout(save._t);save._t=setTimeout(sync,1200);setSync('Cambios sin guardar…');const g=$('#saveBtn');if(g)g.classList.add('dirty')}
@@ -319,23 +319,37 @@ function letras(x){let e=Math.floor(x),c=Math.round((x-e)*100);if(c===100){e++;c
 const aiReady=()=>!!S.ai.key;
 const aiLabel=()=>S.ai.key?'IA: Gemini':'IA sin configurar';
 function parseJ(t){t=String(t).replace(/```json|```/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
-async function askAIsearch(prompt){
+const DEF_MODEL='gemini-3.5-flash-lite';
+async function pickModel(){
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':S.ai.key}});const j=await r.json();
+    const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(n=>/gemini/.test(n)&&!/(image|tts|audio|live|embedding|preview-tts|thinking-exp)/.test(n));
+    const score=n=>{const v=parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);return v*10+(/flash-lite/.test(n)?3:/flash/.test(n)?2:0)-(/preview|exp/.test(n)?5:0)};
+    ms.sort((x,y)=>score(y)-score(x));return ms[0]||null}catch(e){return null}
+}
+async function gemPost(body,retried){
   if(!S.ai.key)throw new Error('Configure la IA en Ajustes (clave de Google Gemini).');
-  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.ai.model||'gemini-2.5-flash')+':generateContent';
-  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.ai.key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.2}})});
-    const j=await res.json();if(!res.ok)throw new Error(j.error?.message||'Error de Gemini');
+  const model=S.ai.model||DEF_MODEL;
+  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.ai.key},body:JSON.stringify(body)});
+  const j=await res.json().catch(()=>({}));
+  if(res.ok)return j;
+  const msg=j.error?.message||('HTTP '+res.status);
+  if(!retried&&(res.status===404||/no longer available|not found|is not supported|deprecated|retired/i.test(msg))){
+    const sug=(msg.match(/models\/(gemini-[\w.\-]+)/g)||[]).map(x=>x.replace('models/','')).find(x=>x!==model);
+    const nm=sug||await pickModel();
+    if(nm&&nm!==model){S.ai.model=nm;saveLocal();toast('Modelo de IA actualizado a '+nm);return gemPost(body,true)}
+  }
+  throw new Error(msg);
+}
+async function askAIsearch(prompt){
+  try{const j=await gemPost({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.2}});
     const cand=j.candidates?.[0]||{},txt=(cand.content?.parts||[]).map(p=>p.text||'').join('');
     const src=(cand.groundingMetadata?.groundingChunks||[]).map(g=>g.web).filter(w=>w&&/^https:\/\//.test(w.uri)).map(w=>({t:String(w.title||w.uri).slice(0,120),u:w.uri})).slice(0,8);
     return {data:parseJ(txt),src,method:src.length?'Búsqueda web (Google) con IA':'Estimación IA'};
-  }catch(e){const d=await askAI(prompt);return {data:d,src:[],method:'Estimación IA (sin búsqueda web)'}}
+  }catch(e){if(/Configure la IA/.test(e.message))throw e;const d=await askAI(prompt);return {data:d,src:[],method:'Estimación IA (sin búsqueda web)'}}
 }
 async function askAI(prompt){
-  if(S.ai.key){
-    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.ai.model||'gemini-2.5-flash')+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.ai.key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.35,responseMimeType:'application/json'}})});
-    const j=await res.json();if(!res.ok)throw new Error(j.error?.message||'Error de Gemini');
-    return parseJ(j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'{}');
-  }
-  throw new Error('Configure la IA en Ajustes (clave de Google Gemini).');
+  const j=await gemPost({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.35,responseMimeType:'application/json'}});
+  return parseJ(j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'{}');
 }
 const CTX='Eres un analista de costos y presupuestos de una empresa de servicios técnicos e industriales en Ecuador. Moneda USD. Fecha: '+new Date().toLocaleDateString('es-EC',{month:'long',year:'numeric'})+'. Usa precios realistas del mercado ecuatoriano (Quito), SIN IVA, costo para la empresa (no precio de venta). Responde SOLO con JSON válido, sin texto adicional.';
 
@@ -1010,7 +1024,7 @@ function keyModal(after){
    <p>Para buscar costos referenciales, generar recetas y redactar textos, la app usa <b>Google Gemini</b>. Necesita una clave gratuita (una sola vez):</p>
    <ol class="small" style="line-height:1.7"><li>Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> e inicie sesión con su cuenta de Google.</li><li>Pulse <b>«Create API key»</b> (Crear clave de API) y cópiela con el ícono de copiar (empieza con <code>AQ.</code> o con <code>AIza</code>).</li><li>Péguela aquí abajo y pulse Guardar.</li></ol>
    <label for="kKey">Clave de API de Gemini</label><input id="kKey" type="text" autocomplete="off" spellcheck="false" placeholder="Pegue aquí la clave" value="${esc(S.ai.key)}">
-   <label for="kModel" style="margin-top:10px">Modelo</label><input id="kModel" value="${esc(S.ai.model||'gemini-2.5-flash')}">
+   <label for="kModel" style="margin-top:10px">Modelo</label><input id="kModel" value="${esc(S.ai.model||DEF_MODEL)}">
    <p class="small mut">La clave se guarda solo en este navegador y con su usuario, no en la base de datos. Si usa otro equipo, debe pegarla allí también.</p>
    <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x="close">Cancelar</button><button class="btn pri" id="kSave">Guardar clave</button></div>`);
   setTimeout(()=>$('#kKey').focus(),0);
@@ -1021,7 +1035,7 @@ function keyModal(after){
       if(!r.ok){const j=await r.json().catch(()=>({}));const m=j.error?.message||('HTTP '+r.status);btn.disabled=false;btn.textContent='Guardar clave';
         toast(/API key not valid|API_KEY_INVALID/i.test(m)?'Google indica que la clave no es válida. Cópiela de nuevo desde AI Studio.':'Google respondió: '+m);return}}
     catch(err){toast('No se pudo comprobar la clave (sin conexión); se guarda igual')}
-    S.ai.key=k;S.ai.model=$('#kModel').value.trim()||'gemini-2.5-flash';saveLocal();closeModal();toast('IA activada ✓');
+    S.ai.key=k;S.ai.model=$('#kModel').value.trim()||DEF_MODEL;saveLocal();closeModal();toast('IA activada ✓');
     const v=document.querySelector('#tabs button.on')?.dataset.v;if(v)R[v]();after&&after()};
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act=aiPrice],[data-act=aiRec],[data-act=aiScope],[data-cact=aibudget],[data-cact=aisum],[data-cact=ref1],[data-cact=refall]');
