@@ -139,6 +139,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
   #printArea .sheet{box-shadow:none;margin:0;width:210mm;min-height:297mm}
 }
 #printArea{display:none}
+.refc{min-width:150px}.refc small{display:block;font-size:12px;color:var(--mut);white-space:nowrap}.refc .warnc{color:var(--warn)}.refc .okc{color:#15803d}.refh{background:var(--mint);color:#0b0b0b!important;border-radius:6px 6px 0 0}
 .cgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 .ccard{text-align:left;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg);cursor:pointer;display:grid;gap:8px;font:inherit;color:inherit}
 .ccard:hover{border-color:var(--ink)}.ccard h3{font-size:18px}
@@ -315,6 +316,16 @@ function letras(x){let e=Math.floor(x),c=Math.round((x-e)*100);if(c===100){e++;c
 const aiReady=()=>!!S.ai.key;
 const aiLabel=()=>S.ai.key?'IA: Gemini':'IA sin configurar';
 function parseJ(t){t=String(t).replace(/```json|```/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
+async function askAIsearch(prompt){
+  if(!S.ai.key)throw new Error('Configure la IA en Ajustes (clave de Google Gemini).');
+  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.ai.model||'gemini-2.5-flash')+':generateContent?key='+encodeURIComponent(S.ai.key);
+  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.2}})});
+    const j=await res.json();if(!res.ok)throw new Error(j.error?.message||'Error de Gemini');
+    const cand=j.candidates?.[0]||{},txt=(cand.content?.parts||[]).map(p=>p.text||'').join('');
+    const src=(cand.groundingMetadata?.groundingChunks||[]).map(g=>g.web).filter(w=>w&&/^https:\/\//.test(w.uri)).map(w=>({t:String(w.title||w.uri).slice(0,120),u:w.uri})).slice(0,8);
+    return {data:parseJ(txt),src,method:src.length?'Búsqueda web (Google) con IA':'Estimación IA'};
+  }catch(e){const d=await askAI(prompt);return {data:d,src:[],method:'Estimación IA (sin búsqueda web)'}}
+}
 async function askAI(prompt){
   if(S.ai.key){
     const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.ai.model||'gemini-2.5-flash')+':generateContent?key='+encodeURIComponent(S.ai.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.35,responseMimeType:'application/json'}})});
@@ -684,6 +695,24 @@ function cCalc(c){
     mPres:num(c.amount)?(num(c.amount)-bud)/num(c.amount):0,mReal:ingreso?(ingreso-costoReal)/ingreso:0,mProy:ingreso?(ingreso-costoProy)/ingreso:0,
     saldo:r2(ingreso-cobrado),amount:num(c.amount),avFin:bud?Math.min(1.5,exe/bud):0};
 }
+function refCell(l,i){const f=l.ref;
+  if(!f||!num(f.unit))return canC()?`<button class="btn sm ghost" data-cact="ref1" data-i="${i}" ${aiReady()?'':'disabled'}>🔎 Buscar</button>`:'<span class="mut small">—</span>';
+  const pu=num(l.unit_price),d=pu?(pu-num(f.unit))/num(f.unit):0,cls=Math.abs(d)<.1?'':d<0?'warnc':'okc';
+  return `<b>${money(num(f.unit))}</b><small>/${esc(l.unit||'u')}${num(f.min)&&num(f.max)?` · ${money(num(f.min))}–${money(num(f.max))}`:''}</small><small>Total ${money(r2(num(f.unit)*num(l.qty)))}</small>${pu?`<small class="${cls}" title="${d<0?'Presupuesto por debajo del mercado: riesgo de quedarse corto':'Presupuesto igual o sobre el referencial'}">Presup. ${d>=0?'+':''}${pct(d)} vs ref.</small>`:''}
+   <span class="row" style="gap:2px;justify-content:flex-end;flex-wrap:nowrap">${canC()?`<button class="btn sm ghost" data-cact="useref" data-i="${i}" title="Usar como precio unitario presupuestado">Usar</button>`:''}<button class="btn sm ghost" data-cact="refsrc" data-i="${i}">Fuentes</button>${canC()?`<button class="btn sm ghost" data-cact="ref1" data-i="${i}" title="Volver a buscar" ${aiReady()?'':'disabled'}>↻</button>`:''}</span>`}
+function refTotal(c){const L=c.lines.filter(l=>l.ref&&num(l.ref.unit));if(!L.length)return '<span class="mut small">—</span>';const t=r2(L.reduce((a,l)=>a+num(l.ref.unit)*num(l.qty),0));return `<b>${money(t)}</b><small>${L.length} de ${c.lines.length} rubros</small>`}
+async function fetchRefs(c,idx){
+  const items=idx.map(i=>{const l=c.lines[i];return {i,categoria:l.cat,descripcion:l.desc.replace(/\n/g,' ').slice(0,220),unidad:l.unit,cantidad:num(l.qty)}});
+  const r=await askAIsearch(`${CTX}
+Busca precios de referencia ACTUALES en el mercado de Ecuador (Quito; si no hay, Guayaquil o Cuenca) para cada rubro: proveedores ferreteros, distribuidores industriales, catálogos en línea, tablas de salarios mínimos sectoriales del Ministerio del Trabajo para mano de obra, tarifas de alquiler de equipos. Precio unitario SIN IVA en USD por la unidad indicada.
+Contrato: ${c.name}
+Rubros: ${JSON.stringify(items)}
+Responde SOLO con JSON válido, sin texto adicional: {"items":[{"i":0,"unitario":0,"min":0,"max":0,"fuente":"proveedor o referencia concreta usada","nota":"supuesto o aclaración breve"}]}`);
+  const now=today();let n=0;
+  (r.data.items||[]).forEach(x=>{const l=c.lines[x.i];if(!l||!idx.includes(+x.i))return;const u=r2(num(x.unitario));if(!u)return;
+    l.ref={unit:u,min:r2(num(x.min)),max:r2(num(x.max)),source:String(x.fuente||'').slice(0,200),note:String(x.nota||'').slice(0,300),urls:r.src,method:r.method,date:now};n++});
+  return n;
+}
 const mv=(key,v,neg)=>`<span data-cv="${key}" class="${neg&&v<0?'neg':''}">${money(v)}</span>`;
 function refreshNums(){const c=C_();if(!c)return;const k=cCalc(c);CV.querySelectorAll('[data-cv]').forEach(el=>{const v=getP(k,el.dataset.cv);if(typeof v==='number'){el.textContent=money(v);el.classList.toggle('neg',v<0)}})}
 const pct=x=>(x*100).toLocaleString('es-EC',{maximumFractionDigits:1})+'%';
@@ -799,17 +828,17 @@ function dayInfo(c){if(!c.start||!c.end)return '—';const d=Math.round((new Dat
 function cBudget(c,k){
   const groups=[...new Set(c.lines.map(l=>l.group||''))];
   return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut small" style="margin:0;max-width:70ch">Cada rubro tiene su presupuesto. En <b>Documentos</b> de cada rubro registre las <b>cotizaciones</b> (valor comprometido) y las <b>facturas</b> (valor ejecutado), con su archivo. Marque «Cerrado» cuando el rubro esté terminado.</p>
-   ${canC()?`<div class="row"><button class="btn mint" data-cact="addline">+ Rubro</button><button class="btn ghost" data-cact="aibudget" ${aiReady()?'':'disabled'}>Presupuesto con IA</button></div>`:''}</div>
+   ${canC()?`<div class="row"><button class="btn mint" data-cact="addline">+ Rubro</button><button class="btn" data-cact="refall" ${aiReady()?'':'disabled'} title="Busca en internet con IA el costo referencial de cada rubro">🔎 Costos referenciales con IA</button><button class="btn ghost" data-cact="aibudget" ${aiReady()?'':'disabled'}>Presupuesto con IA</button></div>`:''}</div>
    <div class="catbars">${RUBROS.filter(r=>k.byCat[r].bud||k.byCat[r].exe).map(r=>{const b=k.byCat[r],mx=Math.max(b.bud,b.exe,b.proj)||1;return `<div class="cb"><span>${r}</span><div><i class="b1" style="width:${b.bud/mx*100}%"></i><i class="b2" style="width:${b.exe/mx*100}%"></i></div><small>${money(b.exe)} de ${money(b.bud)}</small></div>`}).join('')}<div class="mut small"><i class="lg b1"></i> Presupuesto <i class="lg b2"></i> Ejecutado</div></div>
-   <div class="scroll"><table class="btab"><thead><tr><th>Rubro</th><th>Descripción</th><th>Unidad</th><th class="n">Cant.</th><th class="n">P. unit. presup.</th><th class="n">Presupuesto</th><th class="n">Comprometido</th><th class="n">Ejecutado</th><th class="n">Variación</th><th>Estado</th><th></th></tr></thead><tbody>
+   <div class="scroll"><table class="btab"><thead><tr><th>Rubro</th><th>Descripción</th><th>Unidad</th><th class="n">Cant.</th><th class="n">P. unit. presup.</th><th class="n">Presupuesto</th><th class="n refh">Costo referencial</th><th class="n">Comprometido</th><th class="n">Ejecutado</th><th class="n">Variación</th><th>Estado</th><th></th></tr></thead><tbody>
    ${c.lines.length?c.lines.map((l,i)=>{const x=k.L[i],open=openLines.has(l.id),nf=l.exec.length;return `<tr class="${open?'open':''}"><td><select data-k="lines.${i}.cat">${RUBROS.map(r=>`<option ${l.cat===r?'selected':''}>${r}</option>`).join('')}</select></td>
      <td class="dcol">${l.group?`<div class="mut small">${esc(l.group)}</div>`:''}<textarea class="grow" rows="1" data-k="lines.${i}.desc">${esc(l.desc)}</textarea></td>
      <td><input data-k="lines.${i}.unit" value="${esc(l.unit)}" style="width:70px"></td><td><input type="number" step="any" data-k="lines.${i}.qty" value="${num(l.qty)}" style="width:80px;text-align:right"></td>
      <td><input type="number" step="any" data-k="lines.${i}.unit_price" value="${num(l.unit_price)}" style="width:100px;text-align:right"></td>
-     <td class="n">${mv(`L.${i}.bud`,x.bud)}</td><td class="n">${mv(`L.${i}.com`,x.com)}</td><td class="n"><b>${mv(`L.${i}.exe`,x.exe)}</b></td><td class="n">${mv(`L.${i}.var`,x.var,1)}</td>
+     <td class="n">${mv(`L.${i}.bud`,x.bud)}</td><td class="n refc">${refCell(l,i)}</td><td class="n">${mv(`L.${i}.com`,x.com)}</td><td class="n"><b>${mv(`L.${i}.exe`,x.exe)}</b></td><td class="n">${mv(`L.${i}.var`,x.var,1)}</td>
      <td><label class="chk"><input type="checkbox" data-k="lines.${i}.closed" ${l.closed?'checked':''}> Cerrado</label></td>
      <td><div class="row" style="flex-wrap:nowrap;gap:4px"><button class="btn sm ${nf?'':'ghost'}" data-cact="toggle" data-id="${l.id}">${open?'▾':'▸'} Documentos (${nf})</button>${canC()?`<button class="btn sm del" data-cact="delline" data-i="${i}" aria-label="Eliminar rubro">✕</button>`:''}</div></td></tr>
-     ${open?`<tr class="exrow"><td colspan="11"><div class="exbox"><table class="extab"><thead><tr><th>Fecha</th><th>Tipo</th><th>Proveedor</th><th>N.º documento</th><th class="n">Cant.</th><th class="n">Valor sin IVA</th><th class="n">IVA</th><th>Pagado</th><th>Archivo</th><th></th></tr></thead><tbody>
+     ${open?`<tr class="exrow"><td colspan="12"><div class="exbox"><table class="extab"><thead><tr><th>Fecha</th><th>Tipo</th><th>Proveedor</th><th>N.º documento</th><th class="n">Cant.</th><th class="n">Valor sin IVA</th><th class="n">IVA</th><th>Pagado</th><th>Archivo</th><th></th></tr></thead><tbody>
        ${l.exec.map((e,j)=>{const p=`lines.${i}.exec.${j}`;return `<tr><td><input type="date" data-k="${p}.date" value="${esc(e.date)}"></td><td><select data-k="${p}.docType">${DOCT.map(t=>`<option ${e.docType===t?'selected':''}>${t}</option>`).join('')}</select></td>
         <td><input list="provList" data-k="${p}.supplier" value="${esc(e.supplier)}" placeholder="Proveedor"></td><td><input data-k="${p}.docNo" value="${esc(e.docNo)}" placeholder="001-001-000000123"></td>
         <td><input type="number" step="any" data-k="${p}.qty" value="${esc(e.qty??'')}" style="width:70px;text-align:right"></td><td><input type="number" step="any" data-k="${p}.amount" value="${num(e.amount)}" style="width:110px;text-align:right"></td>
@@ -817,8 +846,8 @@ function cBudget(c,k){
         <td>${isFact(e)?`<label class="chk"><input type="checkbox" data-k="${p}.paid" ${e.paid?'checked':''}> Sí</label>`:'<span class="mut small">—</span>'}</td><td>${fileChip(e,p)}</td>
         <td>${canC()?`<button class="btn sm del" data-cact="delexec" data-p="lines.${i}.exec" data-j="${j}" aria-label="Eliminar">✕</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="10" class="mut small">Sin cotizaciones ni facturas registradas para este rubro.</td></tr>`}
        </tbody></table>${canC()?`<div class="row" style="margin-top:8px"><button class="btn sm" data-cact="addexec" data-i="${i}" data-t="Cotización">+ Cotización</button><button class="btn sm pri" data-cact="addexec" data-i="${i}" data-t="Factura">+ Factura</button><span class="mut small">Cotizaciones: ${money(x.com)} · Facturas: ${money(x.exe)} · Saldo de presupuesto: ${money(r2(x.bud-x.exe))}</span></div>`:''}</div></td></tr>`:''}`}).join('')
-   :`<tr><td colspan="11" class="mut" style="text-align:center;padding:24px">Sin rubros. Agregue materiales, mano de obra, equipos…</td></tr>`}
-   </tbody><tfoot><tr><td colspan="5"><b>Totales</b></td><td class="n"><b>${mv('bud',k.bud)}</b></td><td class="n"><b>${mv('com',k.com)}</b></td><td class="n"><b>${mv('exe',k.exe)}</b></td><td class="n ${r2(k.bud-k.proj)<0?'neg':'pos'}"><b>${money(r2(k.bud-k.proj))}</b></td><td colspan="2"></td></tr></tfoot></table></div>
+   :`<tr><td colspan="12" class="mut" style="text-align:center;padding:24px">Sin rubros. Agregue materiales, mano de obra, equipos…</td></tr>`}
+   </tbody><tfoot><tr><td colspan="5"><b>Totales</b></td><td class="n"><b>${mv('bud',k.bud)}</b></td><td class="n refc">${refTotal(c)}</td><td class="n"><b>${mv('com',k.com)}</b></td><td class="n"><b>${mv('exe',k.exe)}</b></td><td class="n ${r2(k.bud-k.proj)<0?'neg':'pos'}"><b>${money(r2(k.bud-k.proj))}</b></td><td colspan="2"></td></tr></tfoot></table></div>
    <datalist id="provList">${S.providers.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>`;
 }
 const openLines=new Set();
@@ -926,6 +955,18 @@ CV.addEventListener('click',async e=>{
   if(!canC()){toast('Solo lectura');return}
   if(a==='new')return newContractForm();
   if(a==='delc')return ask(`¿Eliminar el contrato ${c.code} con todos sus registros y archivos?`,()=>{[...c.files,...c.lines.flatMap(l=>l.exec),...c.imprev,...c.cobros].forEach(x=>delFile(x.fileId));S.contracts=S.contracts.filter(x=>x!==c);save();cview='list';renderContracts()});
+  if(a==='refsrc'){const l=c.lines[b.dataset.i],f=l.ref;modal(`<h3>Costo referencial</h3><p><b>${esc(l.desc.split('\n')[0])}</b></p>
+     <div class="kv"><span>Precio unitario referencial</span><b>${money(num(f.unit))} / ${esc(l.unit)}</b></div>${num(f.min)?`<div class="kv"><span>Rango encontrado</span><span>${money(num(f.min))} – ${money(num(f.max))}</span></div>`:''}
+     <div class="kv"><span>Presupuestado</span><span>${money(num(l.unit_price))}</span></div><div class="kv"><span>Método</span><span>${esc(f.method||'')}</span></div><div class="kv"><span>Fecha de consulta</span><span>${esc(f.date||'')}</span></div>
+     ${f.source?`<p class="small"><b>Referencia:</b> ${esc(f.source)}</p>`:''}${f.note?`<p class="small mut">${esc(f.note)}</p>`:''}
+     ${f.urls&&f.urls.length?`<p class="small"><b>Fuentes consultadas:</b></p><ul class="small">${f.urls.map(u=>`<li><a href="${esc(u.u)}" target="_blank" rel="noopener">${esc(u.t)}</a></li>`).join('')}</ul>`:'<p class="small mut">Sin enlaces: es una estimación de la IA, verifíquela con una cotización.</p>'}
+     <p class="small mut">Los costos referenciales son orientativos; confirme siempre con cotizaciones formales de proveedores.</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-x="close">Cerrar</button></div>`);return}
+  if(!canC()){toast('Solo lectura');return}
+  if(a==='useref'){const l=c.lines[b.dataset.i];l.unit_price=num(l.ref.unit);toast('Precio presupuestado actualizado al referencial')}
+  if(a==='ref1'||a==='refall'){const idx=a==='ref1'?[+b.dataset.i]:c.lines.map((_,i)=>i).filter(i=>c.lines[i].desc.trim());
+    if(!idx.length){toast('No hay rubros con descripción');return}
+    busy(b,true);let ok=0;try{for(let s0=0;s0<idx.length;s0+=8){if(a==='refall')b.innerHTML=`<span class="spin"></span> ${Math.min(s0+8,idx.length)}/${idx.length}…`;ok+=await fetchRefs(c,idx.slice(s0,s0+8));save()}
+      toast(ok?`Costos referenciales: ${ok} de ${idx.length} rubros`:'La IA no devolvió precios; intente de nuevo')}catch(err){toast(err.message||'Error de IA')}busy(b,false)}
   if(a==='addline'){c.lines.push({id:uid(),cat:'Material',group:'',desc:'',unit:'u',qty:1,unit_price:0,closed:false,exec:[]})}
   if(a==='delline'){const l=c.lines[b.dataset.i];return ask(`¿Eliminar el rubro «${l.desc.split('\n')[0]||'sin nombre'}» y sus ${l.exec.length} documentos?`,()=>{l.exec.forEach(x=>delFile(x.fileId));c.lines.splice(b.dataset.i,1);save();renderContract()})}
   if(a==='addexec'){const l=c.lines[b.dataset.i];l.exec.push({id:uid(),date:today(),docType:b.dataset.t,supplier:'',docNo:'',qty:'',amount:0,iva:0,paid:false});openLines.add(l.id)}
