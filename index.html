@@ -139,6 +139,32 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
   #printArea .sheet{box-shadow:none;margin:0;width:210mm;min-height:297mm}
 }
 #printArea{display:none}
+.cgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.ccard{text-align:left;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg);cursor:pointer;display:grid;gap:8px;font:inherit;color:inherit}
+.ccard:hover{border-color:var(--ink)}.ccard h3{font-size:18px}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--ink)}
+.cnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;color:var(--mut)}.cnums b{display:block;color:var(--ink);font-size:14px;white-space:nowrap}
+.neg{color:var(--warn)!important}.pos{color:inherit}
+.pill.st-Adjudicado{border-color:var(--ink)}.pill.st-Enejecución{background:var(--mint);color:#0b0b0b;border-color:var(--mint)}.pill.st-Suspendido{background:#fde3d6;color:#9a3412;border-color:#fde3d6}.pill.st-Terminado,.pill.st-Liquidado{background:var(--ink);color:var(--bg)}
+.subtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 16px;overflow-x:auto}
+.subtabs button{border:0;background:none;padding:10px 12px;font-weight:600;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;min-height:44px}
+.subtabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.cols2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}@media(max-width:900px){.cols2{grid-template-columns:1fr}}
+.h3{font-size:17px;margin-bottom:10px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px}.kv span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}.kv.b{font-weight:700}
+.note{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.btab td,.btab th{padding:6px}.btab td:first-child select{min-width:130px}.btab input,.btab select,.btab textarea{padding:6px 8px;font-size:14px}.btab .dcol{min-width:220px}.btab tfoot td{border-top:2px solid var(--ink);border-bottom:0}
+.btab tr.open>td{background:var(--soft)}.exrow>td{padding:0 6px 12px;background:var(--soft)}.exbox{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;overflow-x:auto}
+.extab th,.extab td{padding:4px;font-size:13px}.extab input,.extab select{font-size:14px;padding:5px 6px;min-width:90px}
+.chk{display:inline-flex;align-items:center;gap:6px;color:inherit;font-size:14px;margin:0;white-space:nowrap}.chk input{width:18px;height:18px}
+.fchip{display:inline-flex;gap:2px;align-items:center}
+.catbars{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;display:grid;gap:8px}
+.cb{display:grid;grid-template-columns:110px minmax(0,1fr) 190px;gap:10px;align-items:center;font-size:13px}.cb div{display:grid;gap:3px}.cb i{display:block;height:9px;border-radius:3px}.cb small{text-align:right;color:var(--mut);white-space:nowrap}
+.b1{background:var(--line);border:1px solid var(--mut)}.b2{background:var(--ink)}.lg{display:inline-block;width:12px;height:9px;vertical-align:middle;margin:0 4px 0 10px;border-radius:2px}
+@media(max-width:600px){.cb{grid-template-columns:1fr}.cb small{text-align:left}}
+.liq .lq-k{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1.5px solid var(--ac);margin:10px 0}
+.liq .lq-k div{padding:7px 9px;border-right:1px solid #ddd}.liq .lq-k div:last-child{border-right:0}.liq .lq-k span{display:block;font-size:7.5pt;color:#666;text-transform:uppercase;letter-spacing:.04em}.liq .lq-k b{font:700 12.5pt 'Space Grotesk',Arial}.liq .lq-k small{display:block;font-size:7.5pt;color:#555}
+.s-it.lq td{font-size:8.5pt;padding:4px 6px}.s-it.lq tr.tt td{font-weight:700;border-top:1px solid #999;background:#f6f6f6}.s-it.lq tr.g td{background:var(--ac);color:#fff}
 #login{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
 #login form{width:100%;max-width:380px;border:1px solid var(--line);border-radius:16px;padding:26px;display:grid;gap:12px}
 #login h1{font-size:24px}#lErr{color:var(--warn);font-size:14px;min-height:20px}
@@ -161,6 +187,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
   <nav class="tabs" id="tabs">
     <button data-v="docs" class="on">Documentos</button>
     <button data-v="edit">Editor</button>
+    <button data-v="contracts">Contratos</button>
     <button data-v="clients">Clientes</button>
     <button data-v="providers">Proveedores</button>
     <button data-v="catalog">Recetas</button>
@@ -171,6 +198,7 @@ pre.mail{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:
 <main>
   <section class="view on" id="v-docs"></section>
   <section class="view" id="v-edit"></section>
+  <section class="view" id="v-contracts"></section>
   <section class="view" id="v-clients"></section>
   <section class="view" id="v-providers"></section>
   <section class="view" id="v-catalog"></section>
@@ -216,7 +244,7 @@ function seed(){
         L('Equipo','Andamios y plataforma de trabajo','día',8,30),L('Material','EPP y arneses para trabajo en altura','global',1,250),L('Otros','Señalización y aislamiento del área','global',1,120),L('Transporte','Movilización de personal y equipos','viaje',10,25),L('Mano de obra','Recargo por trabajo nocturno','h',60,3),L('Otros','Póliza de responsabilidad civil (prorrata)','global',1,150)]}
     ],sample:true};
   return {company:{name:'Global Service Center Network',ruc:'',address:'Quito, Ecuador',phone:'',email:'',web:'',logo:'',accent:'#0b0b0b',iva:15,signer:'',signerRole:'Gerente General'},
-    clients:[metro],providers:[],catalog:[],docs:[fixDoc(doc)],seq:{COT:1,PRO:0,OC:0},ai:{key:'',model:'gemini-2.5-flash'},cur:doc.id};
+    clients:[metro],providers:[],catalog:[],contracts:[],docs:[fixDoc(doc)],seq:{COT:1,PRO:0,OC:0},ai:{key:'',model:'gemini-2.5-flash'},cur:doc.id};
 }
 /* ---------- Firebase CasaBecas ---------- */
 firebase.initializeApp({apiKey:"AIzaSyDnciWUp7T2grbtOVp7gvdlBUA8i2LiplI",authDomain:"casabecas-8afea.firebaseapp.com",databaseURL:"https://casabecas-8afea-default-rtdb.firebaseio.com",projectId:"casabecas-8afea",storageBucket:"casabecas-8afea.firebasestorage.app",messagingSenderId:"557254185529",appId:"1:557254185529:web:5f005fb866ba180fd473e8"});
@@ -231,8 +259,8 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LOCALK()))||{}}c
 const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v):[];
 function fixLine(l){l.ai=l.ai?arr(l.ai):null;l.subs=arr(l.subs).map(u=>{u.ai=u.ai?arr(u.ai):null;return u});return l}
 function fixDoc(d){d.items=arr(d.items).map(r=>{r.lines=arr(r.lines).map(fixLine);migrateRec(r);return r});d.cond=Object.assign({pago:'',plazo:'',garantia:'',lugar:'',obs:''},d.cond||{});d.party=d.party||null;d.discount=d.discount||0;return d}
-function normalize(v){const loc=loadLocal(),def=seed().company;return {company:Object.assign(def,v.company||{}),seq:v.seq||{},clients:arr(v.clients),providers:arr(v.providers),catalog:arr(v.catalog).map(c=>{c.lines=arr(c.lines).map(fixLine);return c}),docs:arr(v.docs).map(fixDoc),ai:Object.assign({key:'',model:'gemini-2.5-flash'},loc.ai||{}),cur:loc.cur||''}}
-function flat(){const o={company:S.company};['clients','providers','catalog','docs'].forEach(k=>S[k].forEach(x=>o[k+'/'+x.id]=x));return o}
+function normalize(v){const loc=loadLocal(),def=seed().company;return {company:Object.assign(def,v.company||{}),seq:v.seq||{},clients:arr(v.clients),providers:arr(v.providers),catalog:arr(v.catalog).map(c=>{c.lines=arr(c.lines).map(fixLine);return c}),docs:arr(v.docs).map(fixDoc),contracts:arr(v.contracts).map(fixContract),ai:Object.assign({key:'',model:'gemini-2.5-flash'},loc.ai||{}),cur:loc.cur||''}}
+function flat(){const o={company:S.company};['clients','providers','catalog','docs','contracts'].forEach(k=>S[k].forEach(x=>o[k+'/'+x.id]=x));return o}
 function setSync(t,err){const e=$('#sync');e.textContent=t;e.classList.toggle('err',!!err)}
 function save(){saveLocal();clearTimeout(save._t);save._t=setTimeout(sync,600);setSync('Guardando…')}
 async function sync(){
@@ -617,11 +645,315 @@ function renderSettings(){
     if(b.id==='noLogo'){C.logo='';save();renderSettings()}
     if(!isAdmin())return;
     if(b.id==='bkCopy'){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Respaldo copiado al portapapeles')}catch(err){toast('No se pudo copiar')}}
-    if(b.id==='bkDl'){const blob=new Blob([JSON.stringify({company:S.company,seq:S.seq,clients:S.clients,providers:S.providers,catalog:S.catalog,docs:S.docs},null,1)],{type:'application/json'}),fn='respaldo-gscn-'+today()+'.json';const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
-    if(b.id==='reset')ask('Se borrarán en Firebase todos los documentos, clientes, proveedores y recetas de esta app (no afecta a las demás apps de CasaBecas). Descargue un respaldo antes.',()=>{const keep={ai:S.ai};S=seed();Object.assign(S,keep);S.docs.forEach(d=>d.createdBy=UID);db.ref(ROOT+'/seq').set(S.seq);save();show('docs')})};
+    if(b.id==='bkDl'){const blob=new Blob([JSON.stringify({company:S.company,seq:S.seq,clients:S.clients,providers:S.providers,catalog:S.catalog,docs:S.docs,contracts:S.contracts},null,1)],{type:'application/json'}),fn='respaldo-gscn-'+today()+'.json';const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
+    if(b.id==='reset')ask('Se borrarán en Firebase todos los documentos, clientes, proveedores y recetas de esta app (no afecta a las demás apps de CasaBecas). Descargue un respaldo antes.',()=>{db.ref(ROOT+'/files').remove().catch(()=>{});const keep={ai:S.ai};S=seed();Object.assign(S,keep);S.docs.forEach(d=>d.createdBy=UID);db.ref(ROOT+'/seq').set(S.seq);save();show('docs')})};
 }
 
-const R={docs:renderDocs,edit:renderEdit,clients:()=>renderParties('clients'),providers:()=>renderParties('providers'),catalog:renderCatalog,settings:renderSettings};
+/* =================== CONTRATOS =================== */
+const CSTAT=['Adjudicado','En ejecución','Suspendido','Terminado','Liquidado'];
+const RUBROS=['Material','Mano de obra','Equipo','Transporte','Subcontrato','Repuesto','Otros'];
+const DOCT=['Cotización','Factura','Nota de venta','Recibo','Liquidación de compra'];
+const CFILE=['Contrato','Orden de compra','Acta de inicio','Acta de entrega','Garantía / póliza','Planilla','Otro'];
+const NTYPES=['Lección aprendida','Seguimiento','Riesgo','Cliente','Proveedor','Técnica'];
+let ctab='resumen',ccur=null,cview='list',lessonQ='';
+const C_=()=>S.contracts.find(c=>c.id===ccur);
+function fixContract(c){
+  c.files=arr(c.files);c.lines=arr(c.lines).map(l=>{l.exec=arr(l.exec);return l});
+  c.imprev=arr(c.imprev);c.cobros=arr(c.cobros);c.notes=arr(c.notes);c.client=c.client||null;return c;
+}
+const isFact=e=>e.docType!=='Cotización';
+function lineCalc(l){
+  const bud=r2(num(l.qty)*num(l.unit_price)),com=r2(l.exec.filter(e=>!isFact(e)).reduce((a,e)=>a+num(e.amount),0)),
+        exe=r2(l.exec.filter(isFact).reduce((a,e)=>a+num(e.amount),0)),
+        proj=l.closed?exe:Math.max(bud,exe,com);
+  return {bud,com,exe,proj,var:r2(bud-(l.closed?exe:proj)),pay:r2(l.exec.filter(e=>isFact(e)&&!e.paid).reduce((a,e)=>a+num(e.amount)+num(e.iva),0))};
+}
+function cCalc(c){
+  const L=c.lines.map(lineCalc),sum=k=>r2(L.reduce((a,x)=>a+x[k],0));
+  const impTot=r2(c.imprev.reduce((a,i)=>a+num(i.cost),0)),
+        impEmp=r2(c.imprev.filter(i=>i.resp!=='Cliente').reduce((a,i)=>a+num(i.cost),0)),
+        ocAprob=r2(c.imprev.filter(i=>i.resp==='Cliente'&&i.approved).reduce((a,i)=>a+num(i.bill||i.cost),0)),
+        ocPend=r2(c.imprev.filter(i=>i.resp==='Cliente'&&!i.approved).reduce((a,i)=>a+num(i.bill||i.cost),0));
+  const ingreso=r2(num(c.amount)+ocAprob),bud=sum('bud'),exe=sum('exe'),com=sum('com'),proj=sum('proj');
+  const costoReal=r2(exe+impTot),costoProy=r2(proj+impTot),cobrado=r2(c.cobros.reduce((a,x)=>a+num(x.amount),0));
+  const byCat={};RUBROS.forEach(k=>byCat[k]={bud:0,exe:0,com:0,proj:0});
+  c.lines.forEach((l,i)=>{const k=byCat[l.cat]?l.cat:'Otros';['bud','exe','com','proj'].forEach(f=>byCat[k][f]=r2(byCat[k][f]+L[i][f]))});
+  const pay=sum('pay')+r2(c.imprev.filter(i=>!i.paid).reduce((a,i)=>a+num(i.cost),0));
+  return {L,bud,exe,com,proj,impTot,impEmp,ocAprob,ocPend,ingreso,costoReal,costoProy,cobrado,byCat,pay:r2(pay),
+    utilPres:r2(num(c.amount)-bud),utilReal:r2(ingreso-costoReal),utilProy:r2(ingreso-costoProy),
+    mPres:num(c.amount)?(num(c.amount)-bud)/num(c.amount):0,mReal:ingreso?(ingreso-costoReal)/ingreso:0,mProy:ingreso?(ingreso-costoProy)/ingreso:0,
+    saldo:r2(ingreso-cobrado),amount:num(c.amount),avFin:bud?Math.min(1.5,exe/bud):0};
+}
+const mv=(key,v,neg)=>`<span data-cv="${key}" class="${neg&&v<0?'neg':''}">${money(v)}</span>`;
+function refreshNums(){const c=C_();if(!c)return;const k=cCalc(c);CV.querySelectorAll('[data-cv]').forEach(el=>{const v=getP(k,el.dataset.cv);if(typeof v==='number'){el.textContent=money(v);el.classList.toggle('neg',v<0)}})}
+const pct=x=>(x*100).toLocaleString('es-EC',{maximumFractionDigits:1})+'%';
+function getP(o,p){return p.split('.').reduce((a,k)=>a==null?a:a[k],o)}
+function setP(o,p,v){const ks=p.split('.');const last=ks.pop();const t=ks.reduce((a,k)=>a[k],o);t[last]=v}
+const canC=()=>isAdmin();
+
+/* ---------- archivos (Realtime Database, base64) ---------- */
+const MAXF=5*1024*1024;
+function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept||'application/pdf,image/*';i.onchange=()=>res(i.files[0]||null);i.click()})}
+function readAsDataURL(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+async function shrinkImage(f){const url=await readAsDataURL(f);return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1700/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.82))};im.onerror=()=>res(url);im.src=url})}
+async function uploadFile(contractId,label){
+  const f=await pickFile();if(!f)return null;
+  let data;
+  if(/^image\//.test(f.type))data=await shrinkImage(f);
+  else if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(f.size>MAXF){toast('El PDF supera 5 MB. Comprímalo antes de subirlo.');return null}data='data:application/pdf;base64,'+(await readAsDataURL(f)).split(',')[1]}
+  else{toast('Solo se aceptan PDF o imágenes (JPG, PNG)');return null}
+  const id=uid()+uid();setSync('Subiendo archivo…');
+  try{await db.ref(ROOT+'/files/'+id).set({id,name:f.name.slice(0,120),type:data.slice(5,data.indexOf(';')),size:Math.round(data.length*.75),data,contractId,label:label||'',by:UID,at:new Date().toISOString()});setSync('Guardado ✓');toast('Archivo subido: '+f.name);return {fileId:id,fileName:f.name.slice(0,120)}}
+  catch(e){setSync('No guardado',true);toast('No se pudo subir el archivo: '+e.message);return null}
+}
+async function openFile(id){
+  try{const v=(await db.ref(ROOT+'/files/'+id).once('value')).val();if(!v){toast('Archivo no encontrado');return}
+    const bin=atob(v.data.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u],{type:v.type}));const w=window.open(url,'_blank');
+    if(!w){const a=document.createElement('a');a.href=url;a.download=v.name;a.click()}setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){toast('No se pudo abrir el archivo')}
+}
+function delFile(id){if(id&&canC())db.ref(ROOT+'/files/'+id).remove().catch(()=>{})}
+const fileChip=(o,path)=>o.fileId?`<span class="fchip"><button class="btn sm ghost" data-open-file="${esc(o.fileId)}" title="${esc(o.fileName||'')}">📎 ${esc((o.fileName||'archivo').slice(0,22))}</button>${canC()?`<button class="btn sm del" data-cact="unfile" data-p="${path}" aria-label="Quitar archivo">✕</button>`:''}</span>`:(canC()?`<button class="btn sm ghost" data-cact="file" data-p="${path}">Subir archivo</button>`:'<span class="mut small">—</span>');
+
+/* ---------- lista ---------- */
+function renderContracts(){
+  const V=$('#v-contracts');
+  if(cview==='detail'&&C_())return renderContract();
+  if(cview==='lessons')return renderLessons();
+  cview='list';
+  const all=S.contracts.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));
+  const act=all.filter(c=>c.status!=='Liquidado');
+  const tot=all.reduce((a,c)=>{const k=cCalc(c);a.ing+=k.ingreso;a.cost+=k.costoReal;a.saldo+=k.saldo;a.pay+=k.pay;return a},{ing:0,cost:0,saldo:0,pay:0});
+  V.innerHTML=`<div class="head"><div><h2>Seguimiento de contratos</h2><div class="mut small">${act.length} activos · ${all.length} en total</div></div>
+   <div class="row"><button class="btn ghost" data-cact="lessons">Notas para futuros contratos</button>${canC()?'<button class="btn mint" data-cact="new">+ Nuevo contrato</button>':''}</div></div>
+   <div class="kpis"><div class="kpi m"><span class="mut small">Ingresos contratados</span><b>${money(tot.ing)}</b></div><div class="kpi"><span class="mut small">Costo ejecutado</span><b>${money(tot.cost)}</b></div><div class="kpi"><span class="mut small">Por cobrar</span><b>${money(tot.saldo)}</b></div><div class="kpi"><span class="mut small">Por pagar a proveedores</span><b>${money(tot.pay)}</b></div></div>
+   ${all.length?`<div class="cgrid">${all.map(c=>{const k=cCalc(c),av=Math.min(100,num(c.progress));return `<button class="ccard" data-copen="${c.id}">
+     <div class="row" style="justify-content:space-between"><span class="pill">${esc(c.code)}</span><span class="pill st-${esc(c.status).replace(/\s/g,'')}">${esc(c.status)}</span></div>
+     <h3>${esc(c.name)}</h3><div class="mut small">${esc(c.client?.name||'Sin cliente')} · ${esc(c.start||'')} → ${esc(c.end||'')}</div>
+     <div class="bar"><i style="width:${av}%"></i></div><div class="mut small">Avance físico ${av}% · financiero ${pct(k.avFin)}</div>
+     <div class="cnums"><span>Contrato<b>${money(k.ingreso)}</b></span><span>Costo real<b>${money(k.costoReal)}</b></span><span>Utilidad proy.<b class="${k.utilProy<0?'neg':''}">${money(k.utilProy)} · ${pct(k.mProy)}</b></span></div></button>`}).join('')}</div>`
+   :`<div class="empty">Aún no hay contratos. Cuando gane un contrato, créelo con <b>+ Nuevo contrato</b>: puede importar el presupuesto desde una cotización aprobada.</div>`}`;
+}
+
+function newContractForm(){
+  const docs=S.docs.filter(d=>d.type!=='OC').sort((a,b)=>b.date.localeCompare(a.date));
+  modal(`<h3>Nuevo contrato</h3><form id="cf" class="grid">
+   <div style="grid-column:1/-1"><label>Importar desde cotización / proforma (opcional)</label><select name="src"><option value="">— Contrato sin cotización —</option>${docs.map(d=>`<option value="${d.id}">${esc(d.num)} · ${esc(d.party?.name||'')} · ${money(totals(d).n15+totals(d).n0)}</option>`).join('')}</select>
+   <p class="mut small" style="margin:4px 0 0">Se copian cliente, valor sin IVA y los componentes de las recetas como presupuesto de costos.</p></div>
+   <div style="grid-column:1/-1"><label>Nombre del contrato *</label><input name="name" required placeholder="Ej.: Reparación de ascensores – Metro de Quito"></div>
+   <div><label>N.º de contrato u orden de compra del cliente</label><input name="ext"></div>
+   <div><label>Cliente</label><select name="client"><option value="">—</option>${S.clients.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+   <div><label>Valor del contrato sin IVA</label><input name="amount" type="number" step="any" min="0"></div>
+   <div><label>Anticipo recibido / por recibir</label><input name="advance" type="number" step="any" min="0" value="0"></div>
+   <div><label>Fecha de inicio</label><input name="start" type="date" value="${today()}"></div>
+   <div><label>Plazo (días)</label><input name="days" type="number" min="0" value="30"></div>
+   <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button type="button" class="btn ghost" data-x="close">Cancelar</button><button class="btn pri">Crear contrato</button></div></form>`);
+  const f=$('#cf');
+  f.src.onchange=()=>{const d=S.docs.find(x=>x.id===f.src.value);if(!d)return;const t=totals(d);f.name.value=d.subject||f.name.value;f.amount.value=r2(t.n15+t.n0);if(d.partyId)f.client.value=d.partyId};
+  f.onsubmit=async e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(f));if(!fd.name.trim())return;
+    let n;try{n=await nextSeq('CTR')}catch(err){toast('No se pudo obtener la numeración');return}
+    const cl=S.clients.find(p=>p.id===fd.client),src=S.docs.find(x=>x.id===fd.src);
+    const c=fixContract({id:uid(),code:`CTR-${new Date().getFullYear()}-${String(n).padStart(4,'0')}`,name:fd.name.trim(),ext:fd.ext,clientId:fd.client||'',client:cl?{...cl}:(src?.party||null),
+      amount:num(fd.amount),advance:num(fd.advance),start:fd.start,end:addDays(fd.start,num(fd.days)),days:num(fd.days),status:'Adjudicado',progress:0,
+      sourceDoc:src?{id:src.id,num:src.num}:null,admin:'',fiscal:'',scope:src?.scope||'',summary:'',lines:[],files:[],imprev:[],cobros:[],notes:[],createdBy:UID,createdAt:new Date().toISOString()});
+    if(src){src.items.forEach(r=>r.lines.forEach(l=>c.lines.push({id:uid(),cat:RUBROS.includes(l.cat)?l.cat:'Otros',group:r.name.split('\n')[0].slice(0,80),desc:l.desc,unit:l.unit,qty:num(l.qty),unit_price:lineUnit(l),closed:false,exec:[]})));
+      if(src.status!=='Aprobada'&&isAdmin())src.status='Aprobada';}
+    if(num(fd.advance)>0)c.cobros.push({id:uid(),date:fd.start,concept:'Anticipo',docNo:'',amount:num(fd.advance)});
+    S.contracts.push(c);save();closeModal();ccur=c.id;cview='detail';ctab='resumen';renderContracts();toast('Contrato '+c.code+' creado');};
+}
+
+/* ---------- detalle ---------- */
+const CTABS=[['resumen','Resumen'],['presupuesto','Presupuesto y ejecución'],['imprev','Imprevistos'],['cobros','Cobros'],['docs','Documentos'],['notas','Notas'],['liq','Liquidación']];
+function renderContract(){
+  const c=C_(),k=cCalc(c),V=$('#v-contracts'),ro=canC()?'':'disabled';
+  V.innerHTML=`<div class="head"><div><button class="btn sm ghost" data-cact="back">← Contratos</button><div class="row" style="margin-top:8px"><span class="pill">${esc(c.code)}</span><span class="pill st-${esc(c.status).replace(/\s/g,'')}">${esc(c.status)}</span>${c.sourceDoc?`<span class="mut small">desde ${esc(c.sourceDoc.num)}</span>`:''}</div><h2 style="margin-top:6px">${esc(c.name)}</h2><div class="mut small">${esc(c.client?.name||'Sin cliente')}${c.ext?' · Contrato/OC cliente N.º '+esc(c.ext):''}</div></div>
+   <div class="row"><button class="btn" data-cact="liqprint">Imprimir liquidación</button><button class="btn pri" data-cact="liqpdf">PDF liquidación</button>${canC()?'<button class="btn del" data-cact="delc">Eliminar</button>':''}</div></div>
+   <div class="kpis"><div class="kpi m"><span class="mut small">Ingreso (contrato + órdenes de cambio)</span><b>${mv('ingreso',k.ingreso)}</b></div><div class="kpi"><span class="mut small">Costo real a la fecha</span><b>${mv('costoReal',k.costoReal)}</b></div><div class="kpi"><span class="mut small">Utilidad proyectada</span><b>${mv('utilProy',k.utilProy,1)}</b><span class="mut small">${pct(k.mProy)} · presup. ${pct(k.mPres)}</span></div><div class="kpi"><span class="mut small">Saldo por cobrar</span><b>${mv('saldo',k.saldo)}</b></div></div>
+   <nav class="subtabs scroll">${CTABS.map(([id,l])=>`<button data-ctab="${id}" class="${ctab===id?'on':''}">${l}${id==='imprev'&&c.imprev.length?` (${c.imprev.length})`:''}${id==='notas'&&c.notes.length?` (${c.notes.length})`:''}${id==='docs'&&c.files.length?` (${c.files.length})`:''}</button>`).join('')}</nav>
+   <div id="ctBody">${({resumen:cResumen,presupuesto:cBudget,imprev:cImprev,cobros:cCobros,docs:cDocs,notas:cNotes,liq:cLiq})[ctab](c,k,ro)}</div>`;
+  if(!canC())V.querySelectorAll('#ctBody input,#ctBody select,#ctBody textarea').forEach(x=>x.disabled=true);
+  V.querySelectorAll('textarea.grow').forEach(fit);
+}
+const F=(label,path,c,type='text',extra='')=>`<div><label>${label}</label><input data-k="${path}" type="${type}" value="${esc(getP(c,path)??'')}" ${type==='number'?'step="any"':''} ${extra}></div>`;
+function cResumen(c,k){
+  const lessons=S.contracts.filter(x=>x.id!==c.id).flatMap(x=>x.notes.filter(n=>n.future).map(n=>({...n,from:x.code}))).slice(-4).reverse();
+  return `<div class="cols2"><div class="card"><h3 class="h3">Datos del contrato</h3><div class="grid">
+   ${F('Nombre','name',c)}${F('N.º contrato / OC del cliente','ext',c)}
+   <div><label>Estado</label><select data-k="status">${CSTAT.map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+   <div><label>Cliente</label><select data-k="clientId">${['',...S.clients.map(p=>p.id)].map(id=>`<option value="${id}" ${c.clientId===id?'selected':''}>${id?esc(S.clients.find(p=>p.id===id).name):'—'}</option>`).join('')}</select></div>
+   ${F('Valor del contrato sin IVA','amount',c,'number')}${F('Anticipo pactado','advance',c,'number')}
+   ${F('Fecha de inicio','start',c,'date')}${F('Fecha de terminación','end',c,'date')}
+   ${F('Administrador del contrato (cliente)','admin',c)}${F('Fiscalizador','fiscal',c)}
+   ${F('Responsable técnico (empresa)','tech',c)}${F('Garantías / pólizas','guarantee',c)}
+   <div><label>Avance físico (%)</label><input data-k="progress" type="number" min="0" max="100" value="${num(c.progress)}"></div>
+   <div style="grid-column:1/-1"><label>Objeto y alcance</label><textarea class="grow" data-k="scope" rows="3">${esc(c.scope)}</textarea></div></div></div>
+   <div><div class="card"><h3 class="h3">Estado financiero</h3>
+    ${[['Valor contractual','amount'],['Órdenes de cambio aprobadas','ocAprob'],['Ingreso total','ingreso',1],['Costo presupuestado','bud'],['Comprometido (cotizaciones)','com'],['Ejecutado (facturas)','exe'],['Imprevistos','impTot'],['Costo real a la fecha','costoReal',1],['Costo proyectado al cierre','costoProy'],['Utilidad presupuestada','utilPres'],['Utilidad proyectada','utilProy',1],['Cobrado','cobrado'],['Saldo por cobrar','saldo',1],['Por pagar a proveedores (con IVA)','pay']].map(([l,key,b])=>`<div class="kv ${b?'b':''}"><span>${l}</span>${mv(key,k[key],1)}</div>`).join('')}
+    ${k.ocPend?`<p class="small" style="color:var(--warn)">Órdenes de cambio por aprobar: ${money(k.ocPend)}</p>`:''}
+    <div class="mut small" style="margin-top:8px">Plazo: ${dayInfo(c)}</div></div>
+    ${lessons.length?`<div class="card" style="margin-top:12px"><h3 class="h3">Lecciones de contratos anteriores</h3>${lessons.map(n=>`<div class="note"><span class="pill">${esc(n.type)}</span> <span class="mut small">${esc(n.from)}</span><div>${esc(n.text)}</div></div>`).join('')}</div>`:''}</div></div>`;
+}
+function dayInfo(c){if(!c.start||!c.end)return '—';const d=Math.round((new Date(c.end)-new Date(today()))/864e5);return c.status==='Liquidado'||c.status==='Terminado'?'cerrado':d>=0?`faltan ${d} días (termina ${fdate(c.end)})`:`<b style="color:var(--warn)">vencido hace ${-d} días</b> (${fdate(c.end)})`}
+
+function cBudget(c,k){
+  const groups=[...new Set(c.lines.map(l=>l.group||''))];
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut small" style="margin:0;max-width:70ch">Cada rubro tiene su presupuesto. En <b>Documentos</b> de cada rubro registre las <b>cotizaciones</b> (valor comprometido) y las <b>facturas</b> (valor ejecutado), con su archivo. Marque «Cerrado» cuando el rubro esté terminado.</p>
+   ${canC()?`<div class="row"><button class="btn mint" data-cact="addline">+ Rubro</button><button class="btn ghost" data-cact="aibudget" ${aiReady()?'':'disabled'}>Presupuesto con IA</button></div>`:''}</div>
+   <div class="catbars">${RUBROS.filter(r=>k.byCat[r].bud||k.byCat[r].exe).map(r=>{const b=k.byCat[r],mx=Math.max(b.bud,b.exe,b.proj)||1;return `<div class="cb"><span>${r}</span><div><i class="b1" style="width:${b.bud/mx*100}%"></i><i class="b2" style="width:${b.exe/mx*100}%"></i></div><small>${money(b.exe)} de ${money(b.bud)}</small></div>`}).join('')}<div class="mut small"><i class="lg b1"></i> Presupuesto <i class="lg b2"></i> Ejecutado</div></div>
+   <div class="scroll"><table class="btab"><thead><tr><th>Rubro</th><th>Descripción</th><th>Unidad</th><th class="n">Cant.</th><th class="n">P. unit. presup.</th><th class="n">Presupuesto</th><th class="n">Comprometido</th><th class="n">Ejecutado</th><th class="n">Variación</th><th>Estado</th><th></th></tr></thead><tbody>
+   ${c.lines.length?c.lines.map((l,i)=>{const x=k.L[i],open=openLines.has(l.id),nf=l.exec.length;return `<tr class="${open?'open':''}"><td><select data-k="lines.${i}.cat">${RUBROS.map(r=>`<option ${l.cat===r?'selected':''}>${r}</option>`).join('')}</select></td>
+     <td class="dcol">${l.group?`<div class="mut small">${esc(l.group)}</div>`:''}<textarea class="grow" rows="1" data-k="lines.${i}.desc">${esc(l.desc)}</textarea></td>
+     <td><input data-k="lines.${i}.unit" value="${esc(l.unit)}" style="width:70px"></td><td><input type="number" step="any" data-k="lines.${i}.qty" value="${num(l.qty)}" style="width:80px;text-align:right"></td>
+     <td><input type="number" step="any" data-k="lines.${i}.unit_price" value="${num(l.unit_price)}" style="width:100px;text-align:right"></td>
+     <td class="n">${mv(`L.${i}.bud`,x.bud)}</td><td class="n">${mv(`L.${i}.com`,x.com)}</td><td class="n"><b>${mv(`L.${i}.exe`,x.exe)}</b></td><td class="n">${mv(`L.${i}.var`,x.var,1)}</td>
+     <td><label class="chk"><input type="checkbox" data-k="lines.${i}.closed" ${l.closed?'checked':''}> Cerrado</label></td>
+     <td><div class="row" style="flex-wrap:nowrap;gap:4px"><button class="btn sm ${nf?'':'ghost'}" data-cact="toggle" data-id="${l.id}">${open?'▾':'▸'} Documentos (${nf})</button>${canC()?`<button class="btn sm del" data-cact="delline" data-i="${i}" aria-label="Eliminar rubro">✕</button>`:''}</div></td></tr>
+     ${open?`<tr class="exrow"><td colspan="11"><div class="exbox"><table class="extab"><thead><tr><th>Fecha</th><th>Tipo</th><th>Proveedor</th><th>N.º documento</th><th class="n">Cant.</th><th class="n">Valor sin IVA</th><th class="n">IVA</th><th>Pagado</th><th>Archivo</th><th></th></tr></thead><tbody>
+       ${l.exec.map((e,j)=>{const p=`lines.${i}.exec.${j}`;return `<tr><td><input type="date" data-k="${p}.date" value="${esc(e.date)}"></td><td><select data-k="${p}.docType">${DOCT.map(t=>`<option ${e.docType===t?'selected':''}>${t}</option>`).join('')}</select></td>
+        <td><input list="provList" data-k="${p}.supplier" value="${esc(e.supplier)}" placeholder="Proveedor"></td><td><input data-k="${p}.docNo" value="${esc(e.docNo)}" placeholder="001-001-000000123"></td>
+        <td><input type="number" step="any" data-k="${p}.qty" value="${esc(e.qty??'')}" style="width:70px;text-align:right"></td><td><input type="number" step="any" data-k="${p}.amount" value="${num(e.amount)}" style="width:110px;text-align:right"></td>
+        <td><input type="number" step="any" data-k="${p}.iva" value="${num(e.iva)}" style="width:90px;text-align:right" title="Se calcula al ${S.company.iva}% al escribir el valor; puede corregirlo"></td>
+        <td>${isFact(e)?`<label class="chk"><input type="checkbox" data-k="${p}.paid" ${e.paid?'checked':''}> Sí</label>`:'<span class="mut small">—</span>'}</td><td>${fileChip(e,p)}</td>
+        <td>${canC()?`<button class="btn sm del" data-cact="delexec" data-p="lines.${i}.exec" data-j="${j}" aria-label="Eliminar">✕</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="10" class="mut small">Sin cotizaciones ni facturas registradas para este rubro.</td></tr>`}
+       </tbody></table>${canC()?`<div class="row" style="margin-top:8px"><button class="btn sm" data-cact="addexec" data-i="${i}" data-t="Cotización">+ Cotización</button><button class="btn sm pri" data-cact="addexec" data-i="${i}" data-t="Factura">+ Factura</button><span class="mut small">Cotizaciones: ${money(x.com)} · Facturas: ${money(x.exe)} · Saldo de presupuesto: ${money(r2(x.bud-x.exe))}</span></div>`:''}</div></td></tr>`:''}`}).join('')
+   :`<tr><td colspan="11" class="mut" style="text-align:center;padding:24px">Sin rubros. Agregue materiales, mano de obra, equipos…</td></tr>`}
+   </tbody><tfoot><tr><td colspan="5"><b>Totales</b></td><td class="n"><b>${mv('bud',k.bud)}</b></td><td class="n"><b>${mv('com',k.com)}</b></td><td class="n"><b>${mv('exe',k.exe)}</b></td><td class="n ${r2(k.bud-k.proj)<0?'neg':'pos'}"><b>${money(r2(k.bud-k.proj))}</b></td><td colspan="2"></td></tr></tfoot></table></div>
+   <datalist id="provList">${S.providers.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>`;
+}
+const openLines=new Set();
+
+function cImprev(c,k){
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut small" style="margin:0;max-width:72ch">Registre todo gasto no previsto. Si lo asume el <b>cliente</b> (orden de cambio), marque «Aprobado» cuando lo autorice: entonces se suma al ingreso. Si lo asume la <b>empresa</b>, reduce la utilidad.</p>${canC()?'<button class="btn mint" data-cact="addimp">+ Imprevisto</button>':''}</div>
+  ${c.imprev.length?`<div class="scroll"><table class="btab"><thead><tr><th>Fecha</th><th>Descripción y causa</th><th>Rubro</th><th>Asume</th><th class="n">Costo</th><th class="n">Valor a facturar</th><th>Aprobado</th><th>Pagado</th><th>Respaldo</th><th></th></tr></thead><tbody>
+  ${c.imprev.map((m,i)=>{const p=`imprev.${i}`;return `<tr><td><input type="date" data-k="${p}.date" value="${esc(m.date)}"></td><td class="dcol"><textarea class="grow" rows="1" data-k="${p}.desc" placeholder="Qué pasó y por qué">${esc(m.desc)}</textarea></td>
+   <td><select data-k="${p}.cat">${RUBROS.map(r=>`<option ${m.cat===r?'selected':''}>${r}</option>`).join('')}</select></td>
+   <td><select data-k="${p}.resp"><option ${m.resp!=='Cliente'?'selected':''}>Empresa</option><option ${m.resp==='Cliente'?'selected':''}>Cliente</option></select></td>
+   <td><input type="number" step="any" data-k="${p}.cost" value="${num(m.cost)}" style="width:100px;text-align:right"></td>
+   <td>${m.resp==='Cliente'?`<input type="number" step="any" data-k="${p}.bill" value="${num(m.bill)}" style="width:100px;text-align:right">`:'<span class="mut small">—</span>'}</td>
+   <td>${m.resp==='Cliente'?`<label class="chk"><input type="checkbox" data-k="${p}.approved" ${m.approved?'checked':''}> Sí</label>`:'<span class="mut small">—</span>'}</td>
+   <td><label class="chk"><input type="checkbox" data-k="${p}.paid" ${m.paid?'checked':''}> Sí</label></td><td>${fileChip(m,p)}</td>
+   <td>${canC()?`<button class="btn sm del" data-cact="delarr" data-p="imprev" data-j="${i}" aria-label="Eliminar">✕</button>`:''}</td></tr>`}).join('')}
+  </tbody><tfoot><tr><td colspan="4"><b>Totales</b></td><td class="n"><b>${mv('impTot',k.impTot)}</b></td><td class="n"><b>${money(r2(k.ocAprob+k.ocPend))}</b></td><td colspan="4" class="small">Aprobado por cliente: ${money(k.ocAprob)} · A cargo de la empresa: ${money(k.impEmp)}</td></tr></tfoot></table></div>`:'<div class="empty">Sin imprevistos registrados.</div>'}`;
+}
+function cCobros(c,k){
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut small" style="margin:0">Valores cobrados al cliente, sin IVA. Saldo por cobrar = ingreso total − cobrado.</p>${canC()?'<button class="btn mint" data-cact="addcob">+ Cobro</button>':''}</div>
+  ${c.cobros.length?`<div class="scroll"><table class="btab"><thead><tr><th>Fecha</th><th>Concepto</th><th>Factura / comprobante</th><th class="n">Valor sin IVA</th><th>Respaldo</th><th></th></tr></thead><tbody>
+  ${c.cobros.map((m,i)=>{const p=`cobros.${i}`;return `<tr><td><input type="date" data-k="${p}.date" value="${esc(m.date)}"></td><td><select data-k="${p}.concept">${['Anticipo','Planilla de avance','Orden de cambio','Liquidación final','Otro'].map(t=>`<option ${m.concept===t?'selected':''}>${t}</option>`).join('')}</select></td>
+   <td><input data-k="${p}.docNo" value="${esc(m.docNo)}"></td><td><input type="number" step="any" data-k="${p}.amount" value="${num(m.amount)}" style="width:120px;text-align:right"></td><td>${fileChip(m,p)}</td>
+   <td>${canC()?`<button class="btn sm del" data-cact="delarr" data-p="cobros" data-j="${i}" aria-label="Eliminar">✕</button>`:''}</td></tr>`}).join('')}
+  </tbody><tfoot><tr><td colspan="3"><b>Cobrado</b></td><td class="n"><b>${mv('cobrado',k.cobrado)}</b></td><td colspan="2">Saldo por cobrar: <b>${mv('saldo',k.saldo)}</b></td></tr></tfoot></table></div>`:'<div class="empty">Sin cobros registrados.</div>'}`;
+}
+function cDocs(c){
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut small" style="margin:0">Contrato firmado, orden de compra del cliente, actas, pólizas. PDF hasta 5 MB o fotos (se comprimen).</p>${canC()?`<div class="row"><select id="ftype" style="width:auto">${CFILE.map(t=>`<option>${t}</option>`).join('')}</select><button class="btn mint" data-cact="adddoc">Subir documento</button></div>`:''}</div>
+  ${c.files.length?`<table class="btab stack"><thead><tr><th>Tipo</th><th>Archivo</th><th>Fecha</th><th>Nota</th><th></th></tr></thead><tbody>${c.files.map((f,i)=>`<tr><td><span class="pill">${esc(f.kind)}</span></td><td><button class="btn sm ghost" data-open-file="${esc(f.fileId)}">📎 ${esc(f.fileName)}</button></td><td>${esc(f.date||'')}</td><td><input data-k="files.${i}.note" value="${esc(f.note||'')}" placeholder="Observación"></td><td>${canC()?`<button class="btn sm del" data-cact="deldoc" data-j="${i}" aria-label="Eliminar">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Suba aquí el contrato o la orden de compra del cliente.</div>'}`;
+}
+function cNotes(c){
+  return `<div class="card"><h3 class="h3">Nueva nota</h3><div class="grid"><div><label>Tipo</label><select id="nType">${NTYPES.map(t=>`<option>${t}</option>`).join('')}</select></div><div style="grid-column:span 2"><label>Nota</label><textarea id="nText" class="grow" rows="2" placeholder="Ej.: El fiscalizador exige ensayos de tintas en todas las juntas; cotizarlos desde el inicio."></textarea></div>
+   <div><label class="chk" style="margin-top:26px"><input type="checkbox" id="nFut" checked> Considerar en futuros contratos</label></div></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn pri" data-cact="addnote" ${canC()?'':'disabled'}>Agregar nota</button></div></div>
+  <div style="margin-top:12px">${c.notes.length?c.notes.slice().reverse().map(n=>{const i=c.notes.indexOf(n);return `<div class="note"><div class="row" style="justify-content:space-between"><div class="row"><span class="pill">${esc(n.type)}</span>${n.future?'<span class="pill COT">Para futuros contratos</span>':''}<span class="mut small">${esc(n.date)} · ${esc(n.by||'')}</span></div>${canC()?`<div class="row"><label class="chk small"><input type="checkbox" data-k="notes.${i}.future" ${n.future?'checked':''}> Futuros</label><button class="btn sm del" data-cact="delarr" data-p="notes" data-j="${i}" aria-label="Eliminar">✕</button></div>`:''}</div><div style="white-space:pre-wrap;margin-top:6px">${esc(n.text)}</div></div>`}).join(''):'<div class="empty">Sin notas de seguimiento.</div>'}</div>`;
+}
+function cLiq(c,k){
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><div style="flex:1 1 420px"><label>Conclusión ejecutiva (aparece en la liquidación)</label><textarea class="grow" data-k="summary" rows="3" placeholder="Resumen del resultado del contrato, causas de desviaciones y recomendaciones.">${esc(c.summary)}</textarea></div>
+   ${canC()?`<button class="btn ghost" data-cact="aisum" ${aiReady()?'':'disabled'}>Redactar con IA</button>`:''}</div>
+   <div class="paper-wrap"><div>${liqHTML(c)}</div></div>`;
+}
+
+/* ---------- liquidación (documento) ---------- */
+function liqHTML(c){
+  const C=S.company,k=cCalc(c),p=c.client||{},var_=(a,b)=>`<td class="n">${money(a)}</td><td class="n">${money(b)}</td><td class="n" style="color:${r2(a-b)<0?'#b42318':'#111'}">${money(r2(a-b))}</td><td class="n">${a?pct((a-b)/a):'—'}</td>`;
+  const cats=RUBROS.filter(r=>k.byCat[r].bud||k.byCat[r].exe);
+  const fut=c.notes.filter(n=>n.future);
+  const st=c.status==='Liquidado'?'LIQUIDACIÓN FINAL':'INFORME DE LIQUIDACIÓN PARCIAL';
+  return `<div class="sheet liq" style="--ac:${esc(C.accent||'#0b0b0b')}">
+  <div class="s-top"><div class="s-co">${C.logo?`<img src="${esc(C.logo)}" alt="">`:''}<div><h1>${esc(C.name)}</h1><div>${C.ruc?`RUC ${esc(C.ruc)} · `:''}${esc(C.address)}</div></div></div>
+   <div class="s-doc"><span class="t">${st}</span><table><tr><td>Contrato</td><td><b>${esc(c.code)}</b></td></tr>${c.ext?`<tr><td>Ref. cliente</td><td>${esc(c.ext)}</td></tr>`:''}<tr><td>Fecha de corte</td><td>${fdate(today())}</td></tr></table></div></div>
+  <div class="s-two"><div class="s-box"><h3>Contrato</h3><b>${esc(c.name)}</b><br>Cliente: ${esc(p.name||'—')}${p.ruc?` · RUC ${esc(p.ruc)}`:''}<br>Plazo: ${fdate(c.start)} al ${fdate(c.end)}${c.admin?`<br>Administrador: ${esc(c.admin)}`:''}${c.fiscal?` · Fiscalizador: ${esc(c.fiscal)}`:''}</div>
+   <div class="s-box"><h3>Estado</h3><b>${esc(c.status)}</b><br>Avance físico: ${num(c.progress)}% · Avance financiero: ${pct(k.avFin)}${c.sourceDoc?`<br>Oferta base: ${esc(c.sourceDoc.num)}`:''}</div></div>
+  <div class="lq-k"><div><span>Ingreso total</span><b>${money(k.ingreso)}</b></div><div><span>Costo real</span><b>${money(k.costoReal)}</b></div><div><span>Utilidad ${c.status==='Liquidado'?'real':'proyectada'}</span><b>${money(c.status==='Liquidado'?k.utilReal:k.utilProy)}</b><small>margen ${pct(c.status==='Liquidado'?k.mReal:k.mProy)} · presupuestado ${pct(k.mPres)}</small></div><div><span>Saldo por cobrar</span><b>${money(k.saldo)}</b></div></div>
+  ${c.summary?`<div class="s-sec">Resumen ejecutivo</div><div class="s-scope">${esc(c.summary)}</div>`:''}
+  <div class="s-sec">1. Estado de resultados del contrato (sin IVA)</div>
+  <table class="s-it lq"><thead><tr><th>Concepto</th><th class="n">Presupuesto</th><th class="n">Real / proyectado</th><th class="n">Variación</th><th class="n">%</th></tr></thead><tbody>
+   <tr><td>Valor contractual</td><td class="n">${money(num(c.amount))}</td><td class="n">${money(num(c.amount))}</td><td class="n">—</td><td class="n"></td></tr>
+   <tr><td>Órdenes de cambio aprobadas</td><td class="n">${money(0)}</td><td class="n">${money(k.ocAprob)}</td><td class="n">${money(k.ocAprob)}</td><td class="n"></td></tr>
+   <tr class="tt"><td>INGRESO TOTAL</td><td class="n">${money(num(c.amount))}</td><td class="n">${money(k.ingreso)}</td><td class="n">${money(r2(k.ingreso-num(c.amount)))}</td><td class="n"></td></tr>
+   ${cats.map(r=>`<tr><td>Costo · ${r}</td>${var_(k.byCat[r].bud,c.status==='Liquidado'?k.byCat[r].exe:k.byCat[r].proj)}</tr>`).join('')}
+   <tr><td>Imprevistos</td>${var_(0,k.impTot)}</tr>
+   <tr class="tt"><td>COSTO TOTAL</td>${var_(k.bud,c.status==='Liquidado'?k.costoReal:k.costoProy)}</tr>
+   <tr class="tt g"><td>UTILIDAD DEL CONTRATO</td><td class="n">${money(k.utilPres)}</td><td class="n">${money(c.status==='Liquidado'?k.utilReal:k.utilProy)}</td><td class="n">${money(r2((c.status==='Liquidado'?k.utilReal:k.utilProy)-k.utilPres))}</td><td class="n">${pct(c.status==='Liquidado'?k.mReal:k.mProy)}</td></tr>
+  </tbody></table>
+  <div class="s-sec">2. Ejecución por rubro</div>
+  <table class="s-it lq"><thead><tr><th>Rubro</th><th class="n">Presupuesto</th><th class="n">Comprometido</th><th class="n">Ejecutado</th><th class="n">Saldo</th><th class="n">Docs.</th></tr></thead><tbody>
+   ${c.lines.map((l,i)=>{const x=k.L[i];return `<tr><td>${esc(l.cat)} · ${esc(l.desc.split('\n')[0])}${l.closed?' <small>(cerrado)</small>':''}</td><td class="n">${money(x.bud)}</td><td class="n">${money(x.com)}</td><td class="n">${money(x.exe)}</td><td class="n" style="color:${r2(x.bud-x.exe)<0?'#b42318':'#111'}">${money(r2(x.bud-x.exe))}</td><td class="n">${l.exec.length}</td></tr>`}).join('')||'<tr><td colspan="6">Sin rubros</td></tr>'}
+   <tr class="tt"><td>TOTAL</td><td class="n">${money(k.bud)}</td><td class="n">${money(k.com)}</td><td class="n">${money(k.exe)}</td><td class="n">${money(r2(k.bud-k.exe))}</td><td></td></tr></tbody></table>
+  ${c.imprev.length?`<div class="s-sec">3. Imprevistos</div><table class="s-it lq"><thead><tr><th>Fecha</th><th>Descripción</th><th>Asume</th><th class="n">Costo</th><th class="n">Facturable</th></tr></thead><tbody>${c.imprev.map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(m.desc)}</td><td>${esc(m.resp||'Empresa')}${m.resp==='Cliente'?(m.approved?' (aprobado)':' (pendiente)'):''}</td><td class="n">${money(num(m.cost))}</td><td class="n">${m.resp==='Cliente'?money(num(m.bill||m.cost)):'—'}</td></tr>`).join('')}</tbody></table>`:''}
+  <div class="s-sec">${c.imprev.length?4:3}. Cobros y obligaciones</div>
+  <table class="s-it lq"><tbody><tr><td>Ingreso total</td><td class="n">${money(k.ingreso)}</td></tr>${c.cobros.map(x=>`<tr><td>(−) ${esc(x.concept)} ${esc(x.docNo||'')} · ${esc(x.date)}</td><td class="n">${money(num(x.amount))}</td></tr>`).join('')}<tr class="tt"><td>SALDO POR COBRAR (sin IVA)</td><td class="n">${money(k.saldo)}</td></tr><tr><td>Obligaciones pendientes con proveedores (facturas e imprevistos no pagados, con IVA)</td><td class="n">${money(k.pay)}</td></tr></tbody></table>
+  ${fut.length?`<div class="s-sec">Lecciones y recomendaciones para futuros contratos</div><div class="s-cond">${fut.map(n=>`<div>• <b>${esc(n.type)}:</b> ${esc(n.text)}</div>`).join('')}</div>`:''}
+  <div class="s-sign"><div>Elaborado por<br><b>${esc(C.signer||'')}</b><br>${esc(C.signerRole||'')}</div><div>Revisado</div><div>Aprobado</div></div>
+  <div class="s-bottom"><span>${esc(C.name)} · ${esc(c.code)}</span><span>Liquidación generada el ${fdate(today())}</span></div></div>`;
+}
+
+/* ---------- lecciones globales ---------- */
+function renderLessons(){
+  const items=S.contracts.flatMap(c=>c.notes.map(n=>({...n,code:c.code,cname:c.name,cid:c.id}))).filter(n=>n.future&&(!lessonQ||(n.text+' '+n.type+' '+n.cname).toLowerCase().includes(lessonQ.toLowerCase()))).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('#v-contracts').innerHTML=`<div class="head"><div><button class="btn sm ghost" data-cact="back">← Contratos</button><h2 style="margin-top:8px">Notas para futuros contratos</h2><div class="mut small">Lecciones aprendidas, riesgos y observaciones marcadas en cada contrato.</div></div></div>
+   <input id="lq" placeholder="Buscar: soldadura, fiscalizador, plazos, proveedor…" value="${esc(lessonQ)}" style="margin-bottom:12px">
+   ${NTYPES.map(t=>{const g=items.filter(n=>n.type===t);return g.length?`<h3 class="h3" style="margin-top:14px">${t} (${g.length})</h3>${g.map(n=>`<div class="note"><div class="row"><button class="btn sm ghost" data-copen="${n.cid}">${esc(n.code)}</button><span class="mut small">${esc(n.cname)} · ${esc(n.date)}</span></div><div style="white-space:pre-wrap;margin-top:6px">${esc(n.text)}</div></div>`).join('')}`:''}).join('')||'<div class="empty">No hay notas marcadas para futuros contratos.</div>'}`;
+}
+
+/* ---------- eventos ---------- */
+const CV=$('#v-contracts');
+CV.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='lq'){lessonQ=t.value;const p=t.selectionStart;renderLessons();const i=$('#lq');i.focus();i.setSelectionRange(p,p);return}
+  if(!t.dataset.k||!canC())return;const c=C_();if(!c)return;
+  const v=t.type==='checkbox'?t.checked:t.type==='number'?num(t.value):t.value;setP(c,t.dataset.k,v);
+  if(/\.amount$/.test(t.dataset.k)&&/exec/.test(t.dataset.k)){const ex=getP(c,t.dataset.k.replace(/\.amount$/,''));ex.iva=r2(num(v)*num(S.company.iva)/100);const iv=t.closest('tr').querySelector('[data-k$=".iva"]');if(iv)iv.value=ex.iva}
+  if(t.dataset.k==='clientId'){const p=S.clients.find(x=>x.id===v);c.client=p?{...p}:null}
+  if(t.classList.contains('grow'))fit(t);save();refreshNums();
+});
+CV.addEventListener('change',e=>{const t=e.target;if(!t.dataset.k||!canC())return;if(t.tagName==='SELECT'||t.type==='checkbox'||t.type==='date')renderContract()});
+CV.addEventListener('click',async e=>{
+  const op=e.target.closest('[data-open-file]');if(op){openFile(op.dataset.openFile);return}
+  const cc=e.target.closest('[data-copen]');if(cc){ccur=cc.dataset.copen;cview='detail';ctab='resumen';renderContracts();window.scrollTo(0,0);return}
+  const tb=e.target.closest('[data-ctab]');if(tb){ctab=tb.dataset.ctab;renderContract();return}
+  const b=e.target.closest('[data-cact]');if(!b)return;const a=b.dataset.cact,c=C_();
+  if(a==='back'){cview='list';renderContracts();return}
+  if(a==='lessons'){cview='lessons';renderContracts();return}
+  if(a==='liqprint'){$('#printArea').innerHTML=liqHTML(c);try{window.print()}catch(err){}return}
+  if(a==='liqpdf'){b.disabled=true;try{await pdfFromHTML(liqHTML(c),`Liquidación ${c.code}.pdf`)}finally{b.disabled=false}return}
+  if(a==='toggle'){const id=b.dataset.id;openLines.has(id)?openLines.delete(id):openLines.add(id);renderContract();return}
+  if(!canC()){toast('Solo lectura');return}
+  if(a==='new')return newContractForm();
+  if(a==='delc')return ask(`¿Eliminar el contrato ${c.code} con todos sus registros y archivos?`,()=>{[...c.files,...c.lines.flatMap(l=>l.exec),...c.imprev,...c.cobros].forEach(x=>delFile(x.fileId));S.contracts=S.contracts.filter(x=>x!==c);save();cview='list';renderContracts()});
+  if(a==='addline'){c.lines.push({id:uid(),cat:'Material',group:'',desc:'',unit:'u',qty:1,unit_price:0,closed:false,exec:[]})}
+  if(a==='delline'){const l=c.lines[b.dataset.i];return ask(`¿Eliminar el rubro «${l.desc.split('\n')[0]||'sin nombre'}» y sus ${l.exec.length} documentos?`,()=>{l.exec.forEach(x=>delFile(x.fileId));c.lines.splice(b.dataset.i,1);save();renderContract()})}
+  if(a==='addexec'){const l=c.lines[b.dataset.i];l.exec.push({id:uid(),date:today(),docType:b.dataset.t,supplier:'',docNo:'',qty:'',amount:0,iva:0,paid:false});openLines.add(l.id)}
+  if(a==='delexec'){const arr_=getP(c,b.dataset.p);const x=arr_[b.dataset.j];return ask('¿Eliminar este documento?',()=>{delFile(x.fileId);arr_.splice(b.dataset.j,1);save();renderContract()})}
+  if(a==='delarr'){const arr_=getP(c,b.dataset.p);const x=arr_[b.dataset.j];return ask('¿Eliminar este registro?',()=>{delFile(x.fileId);arr_.splice(b.dataset.j,1);save();renderContract()})}
+  if(a==='addimp')c.imprev.push({id:uid(),date:today(),desc:'',cat:'Otros',resp:'Empresa',cost:0,bill:0,approved:false,paid:false});
+  if(a==='addcob')c.cobros.push({id:uid(),date:today(),concept:'Planilla de avance',docNo:'',amount:0});
+  if(a==='file'){const o=getP(c,b.dataset.p);const r=await uploadFile(c.id,b.dataset.p);if(!r)return;if(o.fileId)delFile(o.fileId);Object.assign(o,r)}
+  if(a==='unfile'){const o=getP(c,b.dataset.p);return ask('¿Quitar el archivo adjunto?',()=>{delFile(o.fileId);delete o.fileId;delete o.fileName;save();renderContract()})}
+  if(a==='adddoc'){const kind=$('#ftype').value;const r=await uploadFile(c.id,kind);if(!r)return;c.files.push({id:uid(),kind,date:today(),note:'',...r})}
+  if(a==='deldoc'){const x=c.files[b.dataset.j];return ask(`¿Eliminar ${x.fileName}?`,()=>{delFile(x.fileId);c.files.splice(b.dataset.j,1);save();renderContract()})}
+  if(a==='addnote'){const tx=$('#nText').value.trim();if(!tx){toast('Escriba la nota');return}c.notes.push({id:uid(),date:today(),type:$('#nType').value,text:tx,future:$('#nFut').checked,by:auth.currentUser?.email||''})}
+  if(a==='aibudget'){busy(b,true);try{const j=await askAI(`${CTX}\nElabora el presupuesto de COSTOS (materiales, mano de obra, equipos, transporte, subcontratos) para ejecutar este contrato completo:\nContrato: ${c.name}\nAlcance: ${(c.scope||'').slice(0,1500)}\nValor del contrato sin IVA: ${num(c.amount)} USD (el costo debería dejar un margen razonable).\nCategorías permitidas: ${RUBROS.join(', ')}. Entre 6 y 20 rubros con cantidades totales.\nFormato: {"rubros":[{"categoria":"Material","descripcion":"","unidad":"u","cantidad":0,"precio_unitario":0}]}`);
+      (j.rubros||[]).forEach(x=>c.lines.push({id:uid(),cat:RUBROS.includes(x.categoria)?x.categoria:'Otros',group:'IA',desc:String(x.descripcion||''),unit:String(x.unidad||'u'),qty:num(x.cantidad),unit_price:r2(num(x.precio_unitario)),closed:false,exec:[]}));toast('Rubros agregados: revíselos y ajústelos')}catch(err){toast(err.message||'Error de IA')}busy(b,false)}
+  if(a==='aisum'){busy(b,true);try{const k=cCalc(c);const j=await askAI(`Eres gerente financiero de una empresa de servicios técnicos en Ecuador. Redacta la conclusión ejecutiva (2 a 3 párrafos breves, tono profesional, tercera persona, sin viñetas) de la liquidación de este contrato. Explica el resultado, las principales desviaciones por rubro y sus causas probables según los datos, el efecto de los imprevistos y recomendaciones concretas.\nDatos: ${JSON.stringify({contrato:c.name,estado:c.status,avance:c.progress,valor:num(c.amount),ingreso:k.ingreso,presupuesto:k.bud,ejecutado:k.exe,proyectado:k.costoProy,imprevistos:c.imprev.map(i=>({d:i.desc,c:i.cost,asume:i.resp})),utilidadPresupuestada:k.utilPres,utilidadProyectada:k.utilProy,margenPres:pct(k.mPres),margenProy:pct(k.mProy),porRubro:k.byCat,saldoPorCobrar:k.saldo,notas:c.notes.map(n=>n.text)})}\nResponde SOLO JSON: {"conclusion":"texto con párrafos separados por \\n\\n"}`);
+      c.summary=String(j.conclusion||c.summary);toast('Conclusión redactada; revísela')}catch(err){toast(err.message||'Error de IA')}busy(b,false)}
+  save();renderContract();
+});
+async function pdfFromHTML(html,fn){
+  if(!window.html2pdf){toast('No se pudo cargar el generador de PDF');return}
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0';host.innerHTML=html;document.body.appendChild(host);
+  const el=host.firstElementChild;el.style.boxShadow='none';
+  try{const blob=await html2pdf().set({margin:0,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,backgroundColor:'#fff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.lq-k','.s-sign']}}).from(el).outputPdf('blob');
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('PDF generado')}
+  catch(e){toast('No se pudo generar el PDF')}finally{host.remove()}
+}
+
+const R={docs:renderDocs,edit:renderEdit,contracts:()=>{renderContracts()},clients:()=>renderParties('clients'),providers:()=>renderParties('providers'),catalog:renderCatalog,settings:renderSettings};
 /* ---------- sesión ---------- */
 const lErr=m=>{$('#lErr').textContent=m||''};
 $('#lForm').addEventListener('submit',async e=>{e.preventDefault();lErr('');const b=$('#lBtn');b.disabled=true;b.textContent='Verificando…';
@@ -638,7 +970,7 @@ auth.onAuthStateChanged(async u=>{
   if(!ADMINS.includes(u.uid)&&u.uid!==OPER){const em=u.email||'',id=u.uid;await auth.signOut();lErr('Esta cuenta no tiene acceso a la app de cotizaciones. Correo: '+em+' · UID: '+id+'. Solo entran casabecasec@gmail.com, familia@cb.app y operador@casabecas.app.');return}
   UID=u.uid;$('#whoName').textContent=(isAdmin()?'Admin · ':'Operador · ')+(u.email||'');setSync('Cargando…');
   try{
-    const v=(await db.ref(ROOT).once('value')).val();
+    const KEYS=['company','seq','clients','providers','catalog','docs','contracts'],vals=await Promise.all(KEYS.map(x=>db.ref(ROOT+'/'+x).once('value').then(s=>s.val()))),v={};KEYS.forEach((x,i)=>{if(vals[i]!=null)v[x]=vals[i]});
     if(!v||!v.company){
       if(!isAdmin()){S=normalize({});synced={};const f=flat();for(const k in f)synced[k]=JSON.stringify(f[k]);toast('El administrador aún no ha configurado la app.')}
       else{const loc=loadLocal();S=seed();S.ai=Object.assign(S.ai,loc.ai||{});S.docs.forEach(d=>d.createdBy=UID);synced={};await db.ref(ROOT+'/seq').set(S.seq);await sync()}
